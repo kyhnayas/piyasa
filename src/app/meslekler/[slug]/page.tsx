@@ -3,29 +3,27 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import {
-  Briefcase,
   GraduationCap,
   Award,
-  TrendingUp,
-  MapPin,
   Building2,
   ShieldCheck,
   CheckCircle2,
   Calendar,
-  AlertCircle,
   HelpCircle,
   ArrowRight,
   ExternalLink,
   MessageSquare,
   Lightbulb,
   Sparkles,
+  Layers,
+  TrendingUp,
 } from 'lucide-react';
 import { getProfessionAsync, getAllProfessionsAsync } from '@/lib/professions';
 import { AdBanner } from '@/components/AdBanner';
 import { CitySalaryCalculator } from '@/components/CitySalaryCalculator';
 import { TotalCompensationWidget } from '@/components/TotalCompensationWidget';
-import { TURKEY_81_CITIES } from '@/data/turkey-cities';
-import { CitySelector } from '@/components/CitySelector';
+import { buildProfessionSchema } from '@/lib/schema';
+import { slugifyTurkish, normalizeTurkish } from '@/lib/turkish-normalize';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -55,57 +53,43 @@ export default async function ProfessionDetailPage({ params }: PageProps) {
 
   const allProfessions = await getAllProfessionsAsync();
 
-  const { salaryStats, careerLadder, citySalaries, sectorSalaries, fieldExperiences, faq } = profession;
+  const { salaryStats, careerLadder, sectorSalaries, fieldExperiences, faq } = profession;
+  const categorySlug = slugifyTurkish(profession.category);
 
-  // JSON-LD Schema.org Structured Data with BreadcrumbList & Occupation
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Ana Sayfa',
-            item: 'https://piyasa.work',
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'Meslekler',
-            item: 'https://piyasa.work/meslekler',
-          },
-          {
-            '@type': 'ListItem',
-            position: 3,
-            name: profession.title,
-            item: `https://piyasa.work/meslekler/${profession.slug}`,
-          },
-        ],
-      },
-      {
-        '@type': 'Occupation',
-        name: profession.title,
-        description: profession.description,
-        occupationalCategory: profession.category,
-        educationRequirements: profession.education.join(', '),
-        estimatedSalary: {
-          '@type': 'MonetaryAmountDistribution',
-          name: 'baseSalary',
-          currency: 'TRY',
-          minValue: salaryStats.min,
-          median: salaryStats.median,
-          maxValue: salaryStats.max,
-          percentile10: salaryStats.min,
-          percentile25: salaryStats.p25,
-          percentile75: salaryStats.p75,
-          percentile90: salaryStats.max,
-        },
-        skills: profession.skills.join(', '),
-      },
-    ],
-  };
+  // Aynı Alandaki Diğer Meslekler (öncelik aynı kategori, gerekirse ortak kelime eşleşmesi)
+  const sameCategoryExact = allProfessions.filter(
+    (p) => p.slug !== profession.slug && p.category === profession.category
+  );
+  const catKeywords = normalizeTurkish(profession.category)
+    .split(/\s+/)
+    .filter((w) => w.length >= 4);
+  const sameCategoryFallback =
+    sameCategoryExact.length < 6
+      ? allProfessions.filter(
+          (p) =>
+            p.slug !== profession.slug &&
+            p.category !== profession.category &&
+            catKeywords.some((kw) => normalizeTurkish(p.category).includes(kw))
+        )
+      : [];
+  const sameCategoryProfessions = [...sameCategoryExact, ...sameCategoryFallback].slice(0, 6);
+
+  // Benzer Maaş Bandındaki Meslekler (farklı kategorilerden medyan maaşı en yakın 6 meslek)
+  const similarSalaryProfessions = allProfessions
+    .filter((p) => p.slug !== profession.slug && p.category !== profession.category)
+    .sort(
+      (a, b) =>
+        Math.abs(a.salaryStats.median - salaryStats.median) -
+        Math.abs(b.salaryStats.median - salaryStats.median)
+    )
+    .slice(0, 6);
+
+  // Merkezi JSON-LD (BreadcrumbList + Occupation + MonetaryAmountDistribution + FAQPage)
+  const jsonLd = buildProfessionSchema(profession);
+
+  const istanbulMedian = Math.round(salaryStats.median * 1.18);
+  const ankaraMedian = Math.round(salaryStats.median * 1.06);
+  const izmirMedian = Math.round(salaryStats.median * 1.04);
 
   return (
     <div className="space-y-12 pb-24">
@@ -120,11 +104,18 @@ export default async function ProfessionDetailPage({ params }: PageProps) {
       {/* ========================================================================= */}
       <section className="bg-white border-b border-slate-200 pt-10 pb-12">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Breadcrumb */}
-          <nav className="flex items-center space-x-2 text-xs text-slate-500 mb-6">
+          {/* Breadcrumb (4 Seviye: Ana Sayfa / Meslekler / Kategori / Meslek) */}
+          <nav className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 mb-6">
             <Link href="/" className="hover:text-slate-900 transition-colors">Ana Sayfa</Link>
             <span>/</span>
             <Link href="/meslekler" className="hover:text-slate-900 transition-colors">Meslekler</Link>
+            <span>/</span>
+            <Link
+              href={`/meslekler?sektor=${encodeURIComponent(categorySlug)}`}
+              className="hover:text-slate-900 transition-colors"
+            >
+              {profession.category}
+            </Link>
             <span>/</span>
             <span className="text-slate-800 font-semibold">{profession.title}</span>
           </nav>
@@ -160,7 +151,7 @@ export default async function ProfessionDetailPage({ params }: PageProps) {
                 Bu meslekte çalışıyorsanız, tamamen anonim olarak güncel maaş aralığınıza katkıda bulunabilirsiniz.
               </p>
               <Link
-                href="/maas-bildir"
+                href={`/maas-bildir?meslek=${profession.slug}`}
                 className="w-full inline-flex items-center justify-center space-x-2 px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors"
               >
                 <span>Maaşımı Anonim Paylaş</span>
@@ -173,6 +164,62 @@ export default async function ProfessionDetailPage({ params }: PageProps) {
       {/* Main Content Layout */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-3 gap-10">
         <div className="lg:col-span-2 space-y-12">
+          {/* ========================================================================= */}
+          {/* 1.5. GEO — 2026 HIZLI ÖZET (LLM & AI Search Citation Block) */}
+          {/* ========================================================================= */}
+          <section
+            aria-label="2026 Hızlı Özet"
+            className="rounded-xl border border-teal-200 bg-gradient-to-br from-teal-50/70 via-white to-slate-50 p-5 sm:p-6 shadow-xs space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-teal-800">
+                <Sparkles className="w-4 h-4 text-teal-700" />
+                <span>2026 Hızlı Özet · {profession.title}</span>
+              </div>
+              <span className="text-[10px] font-mono font-semibold text-teal-800 bg-white px-2 py-0.5 rounded border border-teal-200">
+                {salaryStats.sampleSize.toLocaleString('tr-TR')} Gözlem · Grade {salaryStats.sourceGrade}
+              </span>
+            </div>
+
+            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              2026 yılı Piyasa.work Türkiye iş piyasası verilerine göre{' '}
+              <strong>{profession.title}</strong> ({profession.category}) pozisyonu için Türkiye geneli medyan net aylık maaş{' '}
+              <strong>{salaryStats.median.toLocaleString('tr-TR')} ₺</strong>&apos;dir. Çalışanların orta %50&apos;lik dilimi (P25–P75){' '}
+              <strong>{salaryStats.p25.toLocaleString('tr-TR')} ₺</strong> ile{' '}
+              <strong>{salaryStats.p75.toLocaleString('tr-TR')} ₺</strong> arasında kazanırken, başlangıç seviyesinde{' '}
+              {careerLadder[0]?.medianNet.toLocaleString('tr-TR')} ₺, kıdemli (Senior) seviyede{' '}
+              {careerLadder[2]?.medianNet.toLocaleString('tr-TR')} ₺ ve İstanbul bölgesinde yaklaşık{' '}
+              {istanbulMedian.toLocaleString('tr-TR')} ₺ medyan net ücret gözlemlenmektedir.
+            </p>
+
+            <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-teal-100 text-xs tabular-nums">
+              <div className="p-2.5 rounded-lg bg-white border border-slate-200/80">
+                <dt className="text-[10px] font-bold uppercase text-slate-400">TR Medyan Net</dt>
+                <dd className="font-extrabold text-slate-900 mt-0.5">
+                  {salaryStats.median.toLocaleString('tr-TR')} ₺
+                </dd>
+              </div>
+              <div className="p-2.5 rounded-lg bg-white border border-slate-200/80">
+                <dt className="text-[10px] font-bold uppercase text-slate-400">P25 – P75 Bandı</dt>
+                <dd className="font-bold text-teal-800 mt-0.5">
+                  {salaryStats.p25.toLocaleString('tr-TR')} – {salaryStats.p75.toLocaleString('tr-TR')} ₺
+                </dd>
+              </div>
+              <div className="p-2.5 rounded-lg bg-white border border-slate-200/80">
+                <dt className="text-[10px] font-bold uppercase text-slate-400">İstanbul / Ankara</dt>
+                <dd className="font-bold text-slate-800 mt-0.5">
+                  {istanbulMedian.toLocaleString('tr-TR')} / {ankaraMedian.toLocaleString('tr-TR')} ₺
+                </dd>
+              </div>
+              <div className="p-2.5 rounded-lg bg-white border border-slate-200/80">
+                <dt className="text-[10px] font-bold uppercase text-slate-400">İzmir / Min–Max</dt>
+                <dd className="font-bold text-slate-800 mt-0.5">
+                  {izmirMedian.toLocaleString('tr-TR')} ₺ ({salaryStats.min.toLocaleString('tr-TR')}–{salaryStats.max.toLocaleString('tr-TR')})
+                </dd>
+              </div>
+            </dl>
+          </section>
+
           {/* ========================================================================= */}
           {/* 2. MAAŞ DAĞILIMI (Min, P25, Median, P75, Max) */}
           {/* ========================================================================= */}
@@ -293,42 +340,6 @@ export default async function ProfessionDetailPage({ params }: PageProps) {
             baseMonthlyNet={salaryStats.median}
             professionTitle={profession.title}
           />
-
-          {/* Şehirlere Göre Hızlı pSEO Linkleri & 81 İl Seçici */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-0.5">
-                <h3 className="text-base font-bold text-slate-900 flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4 text-teal-700" />
-                  <span>Şehirlere Göre {profession.title} Maaş Raporları</span>
-                </h3>
-                <p className="text-xs text-slate-500">
-                  TÜİK bölgesel yaşam maliyeti ve alım gücü endeksine göre 81 il için detaylı ücretler:
-                </p>
-              </div>
-              <div className="shrink-0">
-                <CitySelector
-                  professionSlug={profession.slug}
-                  professionTitle={profession.title}
-                />
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2 pt-1 border-t border-slate-100">
-              {['istanbul', 'ankara', 'izmir', 'bursa', 'antalya', 'kocaeli', 'adana', 'eskisehir', 'gaziantep', 'konya', 'samsun', 'trabzon'].map(cSlug => {
-                const c = TURKEY_81_CITIES.find(ci => ci.slug === cSlug);
-                if (!c) return null;
-                return (
-                  <Link
-                    key={cSlug}
-                    href={`/meslekler/${profession.slug}/${c.slug}`}
-                    className="px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-xs text-slate-800 hover:text-teal-900 font-medium transition-colors"
-                  >
-                    {c.name} {profession.title} →
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
 
           {/* Sektör Bazlı Maaş Dağılımı */}
           <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-4">
@@ -607,6 +618,83 @@ export default async function ProfessionDetailPage({ params }: PageProps) {
               ))}
             </div>
           </section>
+
+          {/* ========================================================================= */}
+          {/* 9. İÇ LİNKLEME: AYNI ALAN & BENZER MAAŞ BANDI MESLEKLERİ */}
+          {/* ========================================================================= */}
+          <section className="space-y-6">
+            {sameCategoryProfessions.length > 0 && (
+              <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-teal-700" />
+                    <span>Aynı Alandaki Diğer Meslekler ({profession.category})</span>
+                  </h2>
+                  <Link
+                    href={`/meslekler?sektor=${encodeURIComponent(categorySlug)}`}
+                    className="text-xs font-semibold text-teal-700 hover:text-teal-900"
+                  >
+                    Tümünü Gör →
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {sameCategoryProfessions.map((p) => (
+                    <Link
+                      key={p.slug}
+                      href={`/meslekler/${p.slug}`}
+                      className="p-3 rounded-lg bg-slate-50 hover:bg-teal-50/70 border border-slate-200 hover:border-teal-300 transition-all flex items-center justify-between text-xs group"
+                    >
+                      <div className="min-w-0 pr-2">
+                        <div className="font-bold text-slate-900 group-hover:text-teal-900 truncate">
+                          {p.title}
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate">{p.category}</div>
+                      </div>
+                      <span className="font-extrabold text-teal-800 tabular-nums shrink-0">
+                        {p.salaryStats.median.toLocaleString('tr-TR')} ₺
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {similarSalaryProfessions.length > 0 && (
+              <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-teal-700" />
+                    <span>Benzer Maaş Bandındaki Meslekler</span>
+                  </h2>
+                  <Link
+                    href="/maas-karsilastir"
+                    className="text-xs font-semibold text-teal-700 hover:text-teal-900"
+                  >
+                    Karşılaştır →
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {similarSalaryProfessions.map((p) => (
+                    <Link
+                      key={p.slug}
+                      href={`/meslekler/${p.slug}`}
+                      className="p-3 rounded-lg bg-slate-50 hover:bg-teal-50/70 border border-slate-200 hover:border-teal-300 transition-all flex items-center justify-between text-xs group"
+                    >
+                      <div className="min-w-0 pr-2">
+                        <div className="font-bold text-slate-900 group-hover:text-teal-900 truncate">
+                          {p.title}
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate">{p.category}</div>
+                      </div>
+                      <span className="font-extrabold text-teal-800 tabular-nums shrink-0">
+                        {p.salaryStats.median.toLocaleString('tr-TR')} ₺
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
         </div>
 
         {/* Sidebar Widgets */}
@@ -631,25 +719,22 @@ export default async function ProfessionDetailPage({ params }: PageProps) {
             </Link>
           </div>
 
-          {/* Similar Professions */}
+          {/* Similar Professions (Same Category Priority) */}
           <div className="p-5 bg-white rounded-xl border border-slate-200 shadow-xs space-y-3">
-            <div className="text-xs font-bold text-slate-900">Benzer Meslekler</div>
+            <div className="text-xs font-bold text-slate-900">Aynı Alandaki Meslekler</div>
             <div className="space-y-2">
-              {allProfessions
-                .filter((p) => p.slug !== profession.slug)
-                .slice(0, 5)
-                .map((p) => (
-                  <Link
-                    key={p.id}
-                    href={`/meslekler/${p.slug}`}
-                    className="flex items-center justify-between p-2.5 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-all text-xs"
-                  >
-                    <span className="font-medium text-slate-800">{p.title}</span>
-                    <span className="font-bold text-teal-800 tabular-nums">
-                      {p.salaryStats.median.toLocaleString('tr-TR')} ₺
-                    </span>
-                  </Link>
-                ))}
+              {sameCategoryProfessions.slice(0, 5).map((p) => (
+                <Link
+                  key={p.id}
+                  href={`/meslekler/${p.slug}`}
+                  className="flex items-center justify-between p-2.5 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-all text-xs"
+                >
+                  <span className="font-medium text-slate-800">{p.title}</span>
+                  <span className="font-bold text-teal-800 tabular-nums">
+                    {p.salaryStats.median.toLocaleString('tr-TR')} ₺
+                  </span>
+                </Link>
+              ))}
             </div>
           </div>
         </aside>

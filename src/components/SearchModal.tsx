@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Search, X, Briefcase, Building2, Award, ArrowRight } from 'lucide-react';
 import { PROFESSIONS_DATA, ProfessionData } from '@/data/mock-data';
+import { normalizeTurkish } from '@/lib/turkish-normalize';
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -40,28 +41,19 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
   if (!isOpen) return null;
 
-  // Türkçe karakter duyarlı normalizasyon
-  const normalize = (str: string = '') =>
-    str
-      .toLocaleLowerCase('tr-TR')
-      .replace(/ı/g, 'i')
-      .replace(/ğ/g, 'g')
-      .replace(/ü/g, 'u')
-      .replace(/ş/g, 's')
-      .replace(/ö/g, 'o')
-      .replace(/ç/g, 'c')
-      .trim();
-
-  const cleanQ = normalize(query);
+  const cleanQ = normalizeTurkish(query);
 
   const filteredProfessions = cleanQ
-    ? professions.filter((p) =>
-        normalize(p.title).includes(cleanQ) ||
-        normalize(p.summary).includes(cleanQ) ||
-        normalize(p.category).includes(cleanQ) ||
-        (p.skills && p.skills.some((s) => normalize(s).includes(cleanQ)))
-      )
-    : professions.slice(0, 5);
+    ? professions
+        .filter((p) =>
+          normalizeTurkish(p.title).includes(cleanQ) ||
+          normalizeTurkish(p.summary).includes(cleanQ) ||
+          normalizeTurkish(p.category).includes(cleanQ) ||
+          normalizeTurkish(p.slug).includes(cleanQ) ||
+          (p.skills && p.skills.some((s) => normalizeTurkish(s).includes(cleanQ)))
+        )
+        .slice(0, 25)
+    : professions.slice(0, 6);
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-slate-950/50 backdrop-blur-sm transition-opacity">

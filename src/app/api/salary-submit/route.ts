@@ -8,20 +8,45 @@ const SALT = 'PIYASA_KVKK_COMPLIANT_HASH_SALT_2026';
 const COOLDOWN_DAYS = 7;
 const COOLDOWN_SECONDS = COOLDOWN_DAYS * 24 * 60 * 60;
 
+function sanitizeText(val: string = ''): string {
+  return val
+    .replace(/<[^>]*>/g, '')
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .trim();
+}
+
+function containsPII(text: string): boolean {
+  if (!text) return false;
+  const phoneRegex = /(0?5\d{2}[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}|\+90\s?\d{10})/;
+  const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
+  const tcknRegex = /\b\d{11}\b/;
+  return phoneRegex.test(text) || emailRegex.test(text) || tcknRegex.test(text);
+}
+
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json(
+        { success: false, error: 'Geçersiz istek gövdesi.' },
+        { status: 400 }
+      );
+    }
+
     const submitSchema = z.object({
       professionSlug: z.string().min(2).max(100).regex(/^[a-z0-9-]+$/),
       salaryAmount: z
         .number()
+        .finite()
         .min(15000, 'Minimum geçerli net maaş 15.000 TL olmalıdır.')
         .max(2000000, 'Tutar sınırların dışındadır.'),
       grossOrNet: z.enum(['GROSS', 'NET']).default('NET'),
-      city: z.string().max(100).default('İstanbul'),
-      sector: z.string().max(100).default('Genel'),
-      experienceYears: z.number().min(0).max(50).default(3),
-      employmentType: z.string().max(50).default('FULL_TIME'),
+      city: z.string().min(1).max(100).default('İstanbul'),
+      sector: z.string().min(1).max(100).default('Genel'),
+      experienceYears: z.number().finite().min(0).max(50).default(3),
+      employmentType: z
+        .enum(['FULL_TIME', 'PART_TIME', 'CONTRACT', 'FREELANCE'])
+        .default('FULL_TIME'),
       companySize: z.string().max(50).default('51-250'),
       bonusIncluded: z.boolean().default(false),
       optionalComment: z.string().max(500).default(''),
@@ -30,7 +55,7 @@ export async function POST(req: Request) {
     const parsed = submitSchema.safeParse({
       ...body,
       salaryAmount: Number(body.salaryAmount),
-      experienceYears: Number(body.experienceYears || 0),
+      experienceYears: Number(body.experienceYears ?? 0),
     });
 
     if (!parsed.success) {
@@ -44,13 +69,26 @@ export async function POST(req: Request) {
       professionSlug,
       salaryAmount,
       grossOrNet,
-      city,
-      sector,
       experienceYears,
       employmentType,
       companySize,
       bonusIncluded,
     } = parsed.data;
+
+    const city = sanitizeText(parsed.data.city) || 'İstanbul';
+    const sector = sanitizeText(parsed.data.sector) || 'Genel';
+    const optionalComment = sanitizeText(parsed.data.optionalComment);
+
+    if (containsPII(optionalComment)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            'Güvenliğiniz ve KVKK uyumu gereği yorum alanına telefon, e-posta veya T.C. kimlik numarası gibi kişisel bilgiler yazılamaz.',
+        },
+        { status: 400 }
+      );
+    }
 
     const rawAmount = salaryAmount;
 
@@ -92,7 +130,10 @@ export async function POST(req: Request) {
 
     if (netAmount < 15000 || netAmount > 2000000) {
       return NextResponse.json(
-        { success: false, error: 'Girdiğiniz tutar mantıklı piyasa sınırları dışındadır (15.000 TL - 2.000.000 TL).' },
+        {
+          success: false,
+          error: 'Girdiğiniz tutar mantıklı piyasa sınırları dışındadır (15.000 TL - 2.000.000 TL).',
+        },
         { status: 400 }
       );
     }
@@ -122,7 +163,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           success: false,
-          error: `Bu ağ üzerinden '${professionSlug}' mesleği için son ${COOLDOWN_DAYS} gün içinde bildirim yapılmıştır. Piyasa veri tarafsızlığını korumak amacıyla haftada yalnızca bir bildirime izin verilmektedir.`,
+          error: `Bu ağ üzerinden '${existingProf.title}' mesleği için son ${COOLDOWN_DAYS} gün içinde bildirim yapılmıştır. Piyasa veri tarafsızlığını korumak amacıyla haftada yalnızca bir bildirime izin verilmektedir.`,
         },
         { status: 429 }
       );
@@ -148,7 +189,7 @@ export async function POST(req: Request) {
         sector,
         Number(experienceYears) || 0,
         employmentType,
-        companySize,
+        sanitizeText(companySize) || '51-250',
         bonusIncluded ? 1 : 0,
         ipHash,
       ]
@@ -160,28 +201,36 @@ export async function POST(req: Request) {
       [professionSlug]
     );
 
-    const amounts = (allRows || []).map((r) => Number(r.salary_amount));
-
-    // 6. Apply Tukey IQR algorithm
+    const amounts = (allRows || []).map((r) => Number(r.salary_amount)).filter((n) => Number.isFinite(n) && n > 0);
     const cleanAmounts = filterOutliersIQR(amounts);
-    const stats = calculatePercentiles(cleanAmounts.length > 0 ? cleanAmounts : [netAmount]);
 
-    // 7. Update ec_professions with new sample count and recalculated percentiles
-    await queryCloudD1(
-      `UPDATE ec_professions
-       SET sample_count = sample_count + 1,
-           min_salary = ?,
-           median_salary = ?,
-           max_salary = ?,
-           updated_at = datetime('now')
-       WHERE slug = ?`,
-      [
-        Math.round(stats.p25),
-        Math.round(stats.median),
-        Math.round(stats.p75),
-        professionSlug,
-      ]
-    );
+    // 6. Güncelleme Koruması: <5 kullanıcı bildiriminde baz dağılımı ezme, yalnızca örneklem sayısını artır
+    if (cleanAmounts.length >= 5) {
+      const stats = calculatePercentiles(cleanAmounts);
+      await queryCloudD1(
+        `UPDATE ec_professions
+         SET sample_count = sample_count + 1,
+             min_salary = ?,
+             median_salary = ?,
+             max_salary = ?,
+             updated_at = datetime('now')
+         WHERE slug = ?`,
+        [
+          Math.round(stats.p25),
+          Math.round(stats.median),
+          Math.round(stats.p75),
+          professionSlug,
+        ]
+      );
+    } else {
+      await queryCloudD1(
+        `UPDATE ec_professions
+         SET sample_count = sample_count + 1,
+             updated_at = datetime('now')
+         WHERE slug = ?`,
+        [professionSlug]
+      );
+    }
 
     const updatedProfRows = await queryCloudD1<{
       title: string;
@@ -189,23 +238,24 @@ export async function POST(req: Request) {
       min_salary: number;
       median_salary: number;
       max_salary: number;
-    }>('SELECT title, sample_count, min_salary, median_salary, max_salary FROM ec_professions WHERE slug = ?', [
-      professionSlug,
-    ]);
+    }>(
+      'SELECT title, sample_count, min_salary, median_salary, max_salary FROM ec_professions WHERE slug = ?',
+      [professionSlug]
+    );
 
     const updatedProf = updatedProfRows[0];
 
-    // 8. Set 7-day Cookie Lock
+    // 7. Set 7-day Cookie Lock
     const response = NextResponse.json({
       success: true,
-      message: 'Maaş bildiriminiz kaydedildi, Tukey IQR filtresinden geçirilerek meslek havuzu güncellendi.',
+      message: 'Maaş bildiriminiz kaydedildi, Tukey IQR filtresinden geçirilerek meslek havuzuna eklendi.',
       data: {
         professionSlug,
         professionTitle: updatedProf?.title || existingProf.title || professionSlug,
         sampleCount: updatedProf?.sample_count || 1,
-        minSalary: updatedProf?.min_salary || Math.round(stats.p25),
-        medianSalary: updatedProf?.median_salary || Math.round(stats.median),
-        maxSalary: updatedProf?.max_salary || Math.round(stats.p75),
+        minSalary: updatedProf?.min_salary || netAmount,
+        medianSalary: updatedProf?.median_salary || netAmount,
+        maxSalary: updatedProf?.max_salary || netAmount,
         submissionId,
       },
     });
@@ -217,9 +267,9 @@ export async function POST(req: Request) {
 
     return response;
   } catch (error: any) {
-    console.error('Salary submission error:', error);
+    console.error('Salary submission error:', error?.message || error);
     return NextResponse.json(
-      { success: false, error: 'Maaş bildirimi işlenirken bir hata oluştu: ' + error.message },
+      { success: false, error: 'Maaş bildirimi işlenirken beklenmeyen bir sunucu hatası oluştu.' },
       { status: 500 }
     );
   }

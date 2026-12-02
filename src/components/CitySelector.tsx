@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MapPin, ChevronDown, Search } from 'lucide-react';
 import { TURKEY_81_CITIES } from '@/data/turkey-cities';
+import { normalizeTurkish } from '@/lib/turkish-normalize';
 
 interface CitySelectorProps {
   currentCitySlug?: string;
@@ -20,9 +21,12 @@ export function CitySelector({ currentCitySlug, professionSlug, professionTitle 
     ? TURKEY_81_CITIES.find(c => c.slug === currentCitySlug)
     : undefined;
 
-  const filteredCities = TURKEY_81_CITIES.filter(c => 
-    c.name.toLocaleLowerCase('tr-TR').includes(search.toLocaleLowerCase('tr-TR')) ||
-    c.plate.toString().includes(search)
+  const cleanSearch = normalizeTurkish(search);
+  const filteredCities = TURKEY_81_CITIES.filter(c =>
+    !cleanSearch ||
+    normalizeTurkish(c.name).includes(cleanSearch) ||
+    normalizeTurkish(c.region).includes(cleanSearch) ||
+    c.plate.toString().includes(cleanSearch)
   );
 
   const handleSelectCity = (slug: string) => {

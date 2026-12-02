@@ -40,13 +40,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `${city.name} ${profession.title} Maaşları (2026 Güncel)`,
     description: `${city.name} ilinde ${profession.title} ne kadar kazanır? 2026 yılı güncel medyan net maaş: ${cityMedian.toLocaleString('tr-TR')} ₺ (Türkiye ortalamasına göre ${diffSign}). Şehir bazlı yaşam maliyeti ve ücret aralıkları.`,
+    robots: {
+      index: false,
+      follow: true,
+    },
     alternates: {
-      canonical: `https://piyasa.work/meslekler/${profession.slug}/${city.slug}`,
+      canonical: `https://piyasa.work/meslekler/${profession.slug}`,
     },
     openGraph: {
       title: `${city.name} ${profession.title} Maaşları (2026)`,
       description: `${city.name} için 2026 yılı medyan net maaş: ${cityMedian.toLocaleString('tr-TR')} ₺.`,
-      url: `https://piyasa.work/meslekler/${profession.slug}/${city.slug}`,
+      url: `https://piyasa.work/meslekler/${profession.slug}`,
     },
   };
 }
@@ -78,54 +82,34 @@ export default async function CityProfessionPage({ params }: PageProps) {
     ['istanbul', 'ankara', 'izmir', 'bursa', 'antalya', 'kocaeli'].includes(c.slug) && c.slug !== city.slug
   ).slice(0, 5);
 
-  // Schema.org Graph (BreadcrumbList + Occupation)
+  // Canonical consolidation: only BreadcrumbList here; primary Occupation schema lives on /meslekler/[slug]
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@graph': [
+    '@type': 'BreadcrumbList',
+    itemListElement: [
       {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Ana Sayfa',
-            item: 'https://piyasa.work',
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'Meslekler',
-            item: 'https://piyasa.work/meslekler',
-          },
-          {
-            '@type': 'ListItem',
-            position: 3,
-            name: profession.title,
-            item: `https://piyasa.work/meslekler/${profession.slug}`,
-          },
-          {
-            '@type': 'ListItem',
-            position: 4,
-            name: `${city.name} ${profession.title}`,
-            item: `https://piyasa.work/meslekler/${profession.slug}/${city.slug}`,
-          },
-        ],
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Ana Sayfa',
+        item: 'https://piyasa.work',
       },
       {
-        '@type': 'Occupation',
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Meslekler',
+        item: 'https://piyasa.work/meslekler',
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: profession.title,
+        item: `https://piyasa.work/meslekler/${profession.slug}`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 4,
         name: `${city.name} ${profession.title}`,
-        description: `${city.name} ilinde ${profession.title} pozisyonu için 2026 yılı sektörel maaş dağılımı.`,
-        occupationalCategory: profession.category,
-        estimatedSalary: {
-          '@type': 'MonetaryAmountDistribution',
-          name: 'baseSalary',
-          currency: 'TRY',
-          minValue: cityMin,
-          median: cityMedian,
-          maxValue: cityMax,
-          percentile25: cityP25,
-          percentile75: cityP75,
-        },
+        item: `https://piyasa.work/meslekler/${profession.slug}/${city.slug}`,
       },
     ],
   };

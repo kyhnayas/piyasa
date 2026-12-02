@@ -2,6 +2,8 @@
  * Türkiye 81 İl Veri Seti ve TÜİK Bölgesel Ücret Endeksi Katsayıları
  * 2026 yılı yaşam maliyeti ve iş gücü piyasası bölgesel katsayıları
  */
+import { normalizeTurkish } from '@/lib/turkish-normalize';
+import type { ComboboxOption } from '@/components/SearchableCombobox';
 
 export type CityTier = 
   | 'mega-metropol' 
@@ -106,12 +108,78 @@ export const TURKEY_81_CITIES: CityData[] = [
   { plate: 81, name: 'Düzce', slug: 'duzce', region: 'Karadeniz', diffPercent: -3, multiplier: 0.97, tier: 'sanayi-ussu', rentLevel: 'Dengeli / Orta' },
 ];
 
+export const SPECIAL_WORK_LOCATIONS: CityData[] = [
+  { plate: 0, name: 'Uzaktan / Remote (Türkiye)', slug: 'remote_tr', region: 'Uzaktan Çalışma', diffPercent: 12, multiplier: 1.12, tier: 'metropol', rentLevel: 'Dengeli / Orta' },
+  { plate: 99, name: 'Yurt Dışı / Global Remote', slug: 'remote_global', region: 'Uluslararası', diffPercent: 65, multiplier: 1.65, tier: 'mega-metropol', rentLevel: 'Aşırı Yüksek' },
+];
+
+export const ALL_WORK_LOCATIONS: CityData[] = [...TURKEY_81_CITIES, ...SPECIAL_WORK_LOCATIONS];
+
+export const POPULAR_CITY_SLUGS = [
+  'istanbul',
+  'ankara',
+  'izmir',
+  'bursa',
+  'kocaeli',
+  'antalya',
+  'adana',
+  'eskisehir',
+];
+
 export function getCityBySlug(slug: string): CityData | undefined {
   return TURKEY_81_CITIES.find(c => c.slug === slug);
 }
 
+export function getLocationBySlug(slug?: string): CityData | undefined {
+  if (!slug) return undefined;
+  return ALL_WORK_LOCATIONS.find(c => c.slug === slug);
+}
+
+export function getLocationByNameOrSlug(value?: string): CityData | undefined {
+  if (!value) return undefined;
+  const norm = normalizeTurkish(value);
+  return ALL_WORK_LOCATIONS.find(
+    c => c.slug === value || normalizeTurkish(c.name) === norm || normalizeTurkish(c.slug) === norm
+  );
+}
+
 export function getCityByPlate(plate: number): CityData | undefined {
   return TURKEY_81_CITIES.find(c => c.plate === plate);
+}
+
+/**
+ * Tüm 81 ili + Uzaktan / Yurt Dışı seçeneklerini "Popüler Şehirler" ve "Diğer İller (Alfabetik)"
+ * grupları altında SearchableCombobox formatında döndürür.
+ */
+export function getGroupedCityOptions(valueMode: 'slug' | 'name' = 'slug'): ComboboxOption[] {
+  const popularLocations = [
+    ...POPULAR_CITY_SLUGS
+      .map(slug => TURKEY_81_CITIES.find(c => c.slug === slug))
+      .filter((c): c is CityData => Boolean(c)),
+    ...SPECIAL_WORK_LOCATIONS,
+  ];
+
+  const popularSlugSet = new Set(popularLocations.map(c => c.slug));
+  const otherCities = TURKEY_81_CITIES
+    .filter(c => !popularSlugSet.has(c.slug))
+    .sort((a, b) => a.name.localeCompare(b.name, 'tr-TR'));
+
+  const toOption = (c: CityData, group: string): ComboboxOption => {
+    const diffStr = c.diffPercent >= 0 ? `+${c.diffPercent}%` : `${c.diffPercent}%`;
+    return {
+      value: valueMode === 'name' ? c.name : c.slug,
+      label: c.name,
+      subtitle: `${c.region} (${diffStr})`,
+      badge: c.plate > 0 && c.plate <= 81 ? String(c.plate).padStart(2, '0') : 'RMT',
+      group,
+      searchKeywords: `${c.plate} ${c.slug} ${c.region}`,
+    };
+  };
+
+  return [
+    ...popularLocations.map(c => toOption(c, 'Popüler Şehirler & Uzaktan')),
+    ...otherCities.map(c => toOption(c, 'Tüm İller (Alfabetik)')),
+  ];
 }
 
 /**

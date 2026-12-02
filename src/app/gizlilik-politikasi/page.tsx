@@ -5,6 +5,9 @@ import { Shield, Cookie, EyeOff, ArrowLeft } from 'lucide-react';
 export const metadata = {
   title: 'Gizlilik ve Çerez Politikası | Piyasa.work',
   description: 'Piyasa.work ziyaretçilerinin gizlilik hakları, çerez kullanımı ve veri güvenliği standartları.',
+  alternates: {
+    canonical: 'https://piyasa.work/gizlilik-politikasi',
+  },
 };
 
 export default function GizlilikPolitikasiPage() {
@@ -72,10 +75,31 @@ export default function GizlilikPolitikasiPage() {
 
           <section className="space-y-2">
             <h2 className="text-base font-bold text-slate-900">
-              3. Reklam ve Dış Bağlantılar
+              3. Reklam, Google AdSense Çerezleri ve Dış Bağlantılar
             </h2>
             <p>
-              Piyasa.work üzerinde üçüncü taraf reklam ağları (Google AdSense vb.) veya sponsorlu kariyer bağlantıları yer alabilir. Bu harici web sitelerinin kendi gizlilik politikaları geçerlidir; söz konusu sitelerin içerik veya gizlilik uygulamalarından Piyasa sorumlu tutulamaz.
+              Piyasa.work üzerinde reklam hizmetleri sunmak amacıyla Google AdSense kullanılmaktadır. Google dahil üçüncü taraf tedarikçiler, kullanıcının bu web sitesine veya diğer web sitelerine yaptığı önceki ziyaretlere dayalı reklamlar sunmak için çerezler (DART / reklam çerezleri) kullanabilir.
+            </p>
+            <p className="text-xs text-slate-600">
+              Kullanıcılar,{' '}
+              <a
+                href="https://adssettings.google.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-teal-700 font-semibold hover:underline"
+              >
+                Google Reklam Ayarları
+              </a>{' '}
+              sayfasını ziyaret ederek kişiselleştirilmiş reklamcılığı devre dışı bırakabilir veya{' '}
+              <a
+                href="https://www.aboutads.info/choices/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-teal-700 font-semibold hover:underline"
+              >
+                aboutads.info
+              </a>{' '}
+              üzerinden üçüncü taraf tedarikçilerin çerez kullanımını yönetebilirler. Harici web sitelerinin kendi gizlilik politikaları geçerlidir.
             </p>
           </section>
 

@@ -3,6 +3,7 @@ import Script from 'next/script';
 import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
+import { buildRootSchema } from '@/lib/schema';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://piyasa.work'),
@@ -54,33 +55,7 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const rootSchema = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'Organization',
-        '@id': 'https://piyasa.work/#organization',
-        name: 'Piyasa',
-        url: 'https://piyasa.work',
-        logo: 'https://piyasa.work/favicon.svg',
-        description: 'Türkiye iş piyasasının güvenilir ve kaynaklandırılmış dijital veri platformu.',
-      },
-      {
-        '@type': 'WebSite',
-        '@id': 'https://piyasa.work/#website',
-        url: 'https://piyasa.work',
-        name: 'Piyasa',
-        publisher: {
-          '@id': 'https://piyasa.work/#organization',
-        },
-        potentialAction: {
-          '@type': 'SearchAction',
-          target: 'https://piyasa.work/meslekler?q={search_term_string}',
-          'query-input': 'required name=search_term_string',
-        },
-      },
-    ],
-  };
+  const rootSchema = buildRootSchema();
 
   return (
     <html lang="tr">

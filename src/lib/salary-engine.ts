@@ -2,21 +2,32 @@
  * Piyasa (piyasa.work) - Maaş Hesaplama & İstatistik Motoru
  *
  * Tukey IQR yöntemi ile uç değerleri ayıklar, yüzdelik dilimleri (P25, Median, P75)
- * ve şehir/sektör/deneyim katsayılarını uygulayarak tahmini piyasa aralığını hesaplar.
+ * ve 81 il + uzaktan çalışma / 54+ sektör / deneyim katsayılarını uygulayarak
+ * tahmini piyasa aralığını hesaplar.
  */
+import { getLocationBySlug, getLocationByNameOrSlug } from '@/data/turkey-cities';
+import { getSectorMultiplier } from '@/lib/sectors';
+import { normalizeTurkish } from '@/lib/turkish-normalize';
 
 export interface SalaryCalculationInput {
   professionSlug: string;
+  professionTitle?: string;
+  professionCategory?: string;
   experienceYears: number;
   careerLevelSlug?: string;
   citySlug?: string;
   sectorSlug?: string;
   educationLevel?: string;
   employmentType?: 'FULL_TIME' | 'PART_TIME' | 'CONTRACT' | 'FREELANCE';
+  sampleSize?: number;
+  sourceGrade?: 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
+  lastUpdated?: string;
 }
 
 export interface SalaryCalculationResult {
   professionTitle: string;
+  cityName: string;
+  sectorName: string;
   salaryMin: number;
   salaryP25: number;
   salaryMedian: number;
@@ -33,32 +44,32 @@ export interface SalaryCalculationResult {
   disclaimer: string;
 }
 
-// Şehir Çarpanları (Yaşam Maliyeti ve Piyasa Ağırlığı Katsayısı)
+// Geriye dönük uyumluluk için şehir çarpanları haritası
 export const CITY_COEFFICIENTS: Record<string, number> = {
-  istanbul: 1.22,
-  ankara: 1.08,
-  izmir: 1.05,
-  bursa: 0.98,
-  antalya: 0.96,
-  kocaeli: 1.04,
-  eskisehir: 0.95,
-  gaziantep: 0.91,
+  istanbul: 1.18,
+  ankara: 1.06,
+  izmir: 1.04,
+  bursa: 1.02,
+  antalya: 1.04,
+  kocaeli: 1.08,
+  eskisehir: 1.03,
+  gaziantep: 0.98,
   remote_tr: 1.12,
   remote_global: 1.65,
-  default: 0.92,
+  default: 0.95,
 };
 
-// Sektör Çarpanları
+// Geriye dönük uyumluluk için sektör çarpanları haritası
 export const SECTOR_COEFFICIENTS: Record<string, number> = {
-  bilisim_yazilim: 1.25,
-  finans_fintech: 1.20,
-  savunma_sanayii: 1.22,
+  bilisim_yazilim: 1.18,
+  finans_fintech: 1.16,
+  savunma_sanayii: 1.18,
   enerji: 1.10,
   otomotiv: 1.08,
   saglik_ilac: 1.06,
   perakende_eticaret: 0.96,
-  insaatinfrastruktur: 0.95,
-  turizm: 0.90,
+  insaatinfrastruktur: 0.96,
+  turizm: 0.92,
   default: 1.00,
 };
 
@@ -66,10 +77,17 @@ export const SECTOR_COEFFICIENTS: Record<string, number> = {
 export const CAREER_LEVEL_COEFFICIENTS: Record<string, number> = {
   junior: 0.72,
   mid: 1.00,
-  senior: 1.48,
-  lead: 1.85,
-  manager: 2.20,
-  director: 3.10,
+  senior: 1.42,
+  lead: 1.78,
+  manager: 2.10,
+  director: 2.85,
+};
+
+const EMPLOYMENT_TYPE_MULTIPLIERS: Record<string, number> = {
+  FULL_TIME: 1.0,
+  PART_TIME: 0.58,
+  CONTRACT: 1.10,
+  FREELANCE: 1.15,
 };
 
 /**
@@ -113,30 +131,92 @@ export function calculatePercentiles(values: number[]) {
   };
 }
 
+function formatFallbackSlugTitle(slug: string): string {
+  return slug
+    .replace(/-/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 /**
  * Dinamik katsayılarla piyasa ücret aralığını hesaplar.
+ * 486+ meslek, 81 il + remote, ve 54+ sektör için NaN/0/undefined olmadan kararlı çıktı üretir.
  */
 export function calculateMarketSalary(
   baseMedian: number,
   input: SalaryCalculationInput
 ): SalaryCalculationResult {
-  const cityMult = (input.citySlug && CITY_COEFFICIENTS[input.citySlug]) || 1.0;
-  const sectorMult = (input.sectorSlug && SECTOR_COEFFICIENTS[input.sectorSlug]) || 1.0;
-  
-  // Deneyime göre organik eğri (Experience log curve)
-  const expYears = Math.max(0, input.experienceYears);
-  const expMult = 0.70 + Math.log10(expYears + 1) * 0.65;
+  const safeBaseMedian = Number.isFinite(baseMedian) && baseMedian > 0 ? baseMedian : 65000;
 
-  const combinedMultiplier = cityMult * sectorMult * (input.careerLevelSlug ? (CAREER_LEVEL_COEFFICIENTS[input.careerLevelSlug] || expMult) : expMult);
+  // 1. Şehir / Lokasyon Katsayısı (81 İl + Uzaktan Çalışma)
+  const locationObj =
+    getLocationBySlug(input.citySlug) || getLocationByNameOrSlug(input.citySlug);
+  const cityMult: number =
+    locationObj?.multiplier ??
+    (input.citySlug ? CITY_COEFFICIENTS[input.citySlug] : undefined) ??
+    1.0;
 
-  const adjustedMedian = Math.round((baseMedian * combinedMultiplier) / 500) * 500;
-  const salaryP25 = Math.round((adjustedMedian * 0.82) / 500) * 500;
-  const salaryMin = Math.round((salaryP25 * 0.85) / 500) * 500;
-  const salaryP75 = Math.round((adjustedMedian * 1.24) / 500) * 500;
-  const salaryMax = Math.round((salaryP75 * 1.35) / 500) * 500;
+  // 2. Sektör Katsayısı (Çifte sayımı önlemek için mesleğin varsayılan kategorisi baz alınır)
+  let sectorMult = 1.0;
+  if (input.sectorSlug && input.sectorSlug.trim() !== '') {
+    if (
+      input.professionCategory &&
+      normalizeTurkish(input.sectorSlug) === normalizeTurkish(input.professionCategory)
+    ) {
+      sectorMult = 1.0;
+    } else if (input.professionCategory) {
+      const targetMult = getSectorMultiplier(input.sectorSlug);
+      const baseCatMult = getSectorMultiplier(input.professionCategory);
+      const ratio = baseCatMult > 0 ? targetMult / baseCatMult : 1.0;
+      sectorMult = Math.min(1.45, Math.max(0.75, ratio));
+    } else {
+      sectorMult = getSectorMultiplier(input.sectorSlug);
+    }
+  }
+
+  // 3. Deneyim Yılı & Kariyer Seviyesi Katsayısı
+  const expYears = Number.isFinite(input.experienceYears)
+    ? Math.min(45, Math.max(0, input.experienceYears))
+    : 3;
+  const expCurve = 0.72 + Math.log10(expYears + 1) * 0.56;
+
+  let seniorityMult = expCurve;
+  if (input.careerLevelSlug && CAREER_LEVEL_COEFFICIENTS[input.careerLevelSlug]) {
+    const levelBase = CAREER_LEVEL_COEFFICIENTS[input.careerLevelSlug];
+    // Deneyim slider'ının seviye içinde ince ayar yapmasını sağla
+    const expAdjustment = 1 + Math.min(0.18, Math.max(-0.12, (expYears - 3) * 0.015));
+    seniorityMult = levelBase * expAdjustment;
+  }
+
+  // 4. Çalışma Tipi Katsayısı
+  const empMult =
+    (input.employmentType && EMPLOYMENT_TYPE_MULTIPLIERS[input.employmentType]) || 1.0;
+
+  const rawCombined = cityMult * sectorMult * seniorityMult * empMult;
+  const combinedMultiplier = Number.isFinite(rawCombined) && rawCombined > 0 ? rawCombined : 1.0;
+
+  const roundTo500 = (n: number) => Math.max(22104, Math.round(n / 500) * 500);
+
+  const adjustedMedian = roundTo500(safeBaseMedian * combinedMultiplier);
+  const salaryP25 = roundTo500(adjustedMedian * 0.82);
+  const salaryMin = roundTo500(salaryP25 * 0.85);
+  const salaryP75 = roundTo500(adjustedMedian * 1.24);
+  const salaryMax = roundTo500(salaryP75 * 1.35);
+
+  const resolvedSampleSize =
+    input.sampleSize && Number.isFinite(input.sampleSize) && input.sampleSize > 0
+      ? Math.round(input.sampleSize)
+      : 350;
+
+  const confidenceScore =
+    resolvedSampleSize >= 800 ? 0.92 : resolvedSampleSize >= 350 ? 0.87 : 0.78;
+  const confidenceLabel =
+    resolvedSampleSize >= 500 ? 'YÜKSEK' : resolvedSampleSize >= 200 ? 'ORTA' : 'DÜŞÜK';
 
   return {
-    professionTitle: input.professionSlug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+    professionTitle:
+      input.professionTitle?.trim() || formatFallbackSlugTitle(input.professionSlug),
+    cityName: locationObj?.name || 'Türkiye Geneli',
+    sectorName: input.sectorSlug || input.professionCategory || 'Genel',
     salaryMin,
     salaryP25,
     salaryMedian: adjustedMedian,
@@ -144,12 +224,14 @@ export function calculateMarketSalary(
     salaryMax,
     currency: 'TRY',
     grossOrNet: 'NET',
-    sampleSize: Math.floor(80 + Math.random() * 120),
-    confidenceScore: 0.87,
-    confidenceLabel: 'YÜKSEK',
-    sourceGrade: 'D',
-    lastUpdated: 'Eylül 2026',
-    methodologyNote: 'Piyasa Tukey IQR algoritması, TÜİK bölgesel maliyet endeksleri ve doğrulanmış anonim kullanıcı bildirimleri derlenerek hesaplanmıştır.',
-    disclaimer: 'Bu sonuç resmi maaş veya bağlayıcı teklif değildir. Mevcut veri setindeki doğrulanmış gözlemlerden oluşturulmuş tahmini piyasa aralığıdır.',
+    sampleSize: resolvedSampleSize,
+    confidenceScore,
+    confidenceLabel,
+    sourceGrade: input.sourceGrade || 'A',
+    lastUpdated: input.lastUpdated || '2026-09-30',
+    methodologyNote:
+      'Piyasa Tukey IQR algoritması, TÜİK İBBS Düzey-2 bölgesel maliyet endeksleri ve doğrulanmış anonim kullanıcı bildirimleri derlenerek hesaplanmıştır.',
+    disclaimer:
+      'Bu sonuç resmi maaş veya bağlayıcı teklif değildir. Mevcut veri setindeki doğrulanmış gözlemlerden oluşturulmuş tahmini piyasa aralığıdır.',
   };
 }

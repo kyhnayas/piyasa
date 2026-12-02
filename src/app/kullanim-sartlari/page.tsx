@@ -5,6 +5,9 @@ import { Scale, AlertTriangle, CheckCircle, ArrowLeft } from 'lucide-react';
 export const metadata = {
   title: 'Kullanım Şartları ve Yasal Uyarı | Piyasa.work',
   description: 'Piyasa.work platformunun kullanım kuralları, veri doğruluğu feragati ve yasal sorumluluk sınırları.',
+  alternates: {
+    canonical: 'https://piyasa.work/kullanim-sartlari',
+  },
 };
 
 export default function KullanimSartlariPage() {

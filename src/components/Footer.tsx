@@ -56,21 +56,27 @@ export function Footer() {
 
           {/* Nav Column 2 */}
           <div>
-            <h3 className="text-xs font-bold text-white uppercase tracking-wider mb-4">Şeffaflık & Sistem</h3>
+            <h3 className="text-xs font-bold text-white uppercase tracking-wider mb-4">Şeffaflık & Kurumsal</h3>
             <ul className="space-y-2.5 text-xs text-slate-400">
+              <li>
+                <Link href="/hakkimizda" className="hover:text-white transition-colors">
+                  Hakkımızda
+                </Link>
+              </li>
               <li>
                 <Link href="/veri-metodolojisi" className="hover:text-white transition-colors">
                   Veri Metodolojisi & Güven
                 </Link>
               </li>
               <li>
-                <span className="text-slate-500">Tukey IQR Algoritması</span>
+                <Link href="/iletisim" className="hover:text-white transition-colors">
+                  İletişim & Veri Düzeltme
+                </Link>
               </li>
               <li>
-                <span className="text-slate-500">A-F Güvenlik Skalası</span>
-              </li>
-              <li>
-                <span className="text-slate-500">Piyasa Açık Veri Masası</span>
+                <a href="/llms.txt" className="hover:text-white transition-colors">
+                  Açık Veri & AI Özeti (llms.txt)
+                </a>
               </li>
             </ul>
           </div>

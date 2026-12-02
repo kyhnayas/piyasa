@@ -37,12 +37,17 @@ export async function POST(request: Request) {
     const prof = (await getProfessionAsync(professionSlug)) || PROFESSIONS_DATA.find((p) => p.slug === professionSlug) || PROFESSIONS_DATA[0];
 
     const result = calculateMarketSalary(prof.salaryStats.median, {
-      professionSlug,
+      professionSlug: prof.slug,
+      professionTitle: prof.title,
+      professionCategory: prof.category,
       citySlug,
       sectorSlug,
       experienceYears,
       careerLevelSlug: careerLevel,
       employmentType,
+      sampleSize: prof.salaryStats.sampleSize,
+      sourceGrade: prof.salaryStats.sourceGrade,
+      lastUpdated: prof.salaryStats.lastUpdated,
     });
 
     return NextResponse.json({
