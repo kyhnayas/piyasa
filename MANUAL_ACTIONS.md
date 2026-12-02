@@ -64,8 +64,8 @@ Bu doküman, Faz 2 kodsal düzenlemeleri canlıya (`https://piyasa.work`) alınd
 - [ ] `https://www.bing.com/webmasters` adresine giriş yapın ve **Google Search Console'dan İçe Aktar (Import from GSC)** seçeneği ile `https://piyasa.work` mülkünü doğrulayın.
 - [ ] Bing Webmaster Tools → **Sitemaps** bölümüne `https://piyasa.work/sitemap.xml` adresini gönderin.
 - [ ] **IndexNow Kurulumu:**
-  - [ ] Bing Webmaster Tools → **IndexNow** sekmesinden bir API anahtarı oluşturun (veya kendi hex anahtarınızı üretin).
-  - [ ] Anahtarı `public/<INDEXNOW_ANAHTARINIZ>.txt` dosyası olarak projeye ekleyip deploy edin (`https://piyasa.work/<key>.txt` 200 OK dönmeli).
+  - [x] Bing Webmaster Tools → **IndexNow** API anahtarı oluşturuldu (`f7f979602f454678b16a06a8a591b8bb`).
+  - [x] Anahtar `public/f7f979602f454678b16a06a8a591b8bb.txt` dosyası olarak projeye eklendi (`https://piyasa.work/f7f979602f454678b16a06a8a591b8bb.txt` 200 OK dönmeli).
   - [ ] Yeni meslek eklendiğinde veya toplu maaş güncellemesi yapıldığında güncellenen URL'leri IndexNow API'sine (`https://api.indexnow.org/indexnow`) bildirin.
 
 ---
