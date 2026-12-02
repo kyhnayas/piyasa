@@ -18,6 +18,7 @@ export async function GET() {
       issuer: 'https://piyasa.work',
       authorization_endpoint: 'https://piyasa.work/api/oauth/authorize',
       token_endpoint: 'https://piyasa.work/api/oauth/token',
+      registration_endpoint: 'https://piyasa.work/api/oauth/register',
       response_types_supported: ['code'],
       response_modes_supported: ['query'],
       grant_types_supported: ['authorization_code', 'refresh_token'],

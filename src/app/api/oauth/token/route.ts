@@ -17,6 +17,14 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
 
+function tryDecodeFormValue(val: string): string {
+  try {
+    return decodeURIComponent(val.replace(/\+/g, ' '));
+  } catch {
+    return val;
+  }
+}
+
 function oauthError(error: string, description: string, status = 400) {
   return NextResponse.json(
     { error, error_description: description },
@@ -34,15 +42,9 @@ export async function OPTIONS() {
 export async function POST(req: NextRequest) {
   try {
     const contentType = req.headers.get('content-type') || '';
-    let params: Record<string, string> = {};
+    const params: Record<string, string> = {};
 
-    if (contentType.includes('application/x-www-form-urlencoded')) {
-      const raw = await req.text();
-      const sp = new URLSearchParams(raw);
-      sp.forEach((v, k) => {
-        params[k] = v;
-      });
-    } else if (contentType.includes('application/json')) {
+    if (contentType.includes('application/json')) {
       const json = await req.json().catch(() => ({}));
       for (const [k, v] of Object.entries(json || {})) {
         params[k] = String(v ?? '');
@@ -55,7 +57,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Extract optional Basic auth credentials
+    // Extract optional RFC 6749 §2.3.1 Basic auth credentials (URL-encoded or raw)
     let basicClientSecret = '';
     const authHeader = req.headers.get('authorization');
     if (authHeader && authHeader.toLowerCase().startsWith('basic ')) {
@@ -71,8 +73,14 @@ export async function POST(req: NextRequest) {
     }
 
     const clientSecret = params.client_secret || basicClientSecret;
-    if (clientSecret && !verifyMcpClientSecret(clientSecret)) {
-      return oauthError('invalid_client', 'Invalid client_secret.', 401);
+    if (clientSecret) {
+      const secretValid =
+        verifyMcpClientSecret(clientSecret) ||
+        verifyMcpClientSecret(tryDecodeFormValue(clientSecret));
+      if (!secretValid) {
+        console.warn('OAuth token failure: invalid_client');
+        return oauthError('invalid_client', 'Invalid client_secret.', 401);
+      }
     }
 
     const grantType = params.grant_type || '';
@@ -84,14 +92,17 @@ export async function POST(req: NextRequest) {
 
       const payload = verifyOAuthCode(code);
       if (!payload) {
+        console.warn('OAuth token failure: invalid_code');
         return oauthError('invalid_grant', 'Authorization code is invalid or expired.');
       }
 
       if (redirectUri && payload.redirectUri !== redirectUri) {
+        console.warn('OAuth token failure: redirect_mismatch');
         return oauthError('invalid_grant', 'redirect_uri mismatch.');
       }
 
       if (!verifyPkceChallenge(codeVerifier, payload.codeChallenge, payload.codeChallengeMethod)) {
+        console.warn('OAuth token failure: pkce_mismatch');
         return oauthError('invalid_grant', 'PKCE code_verifier verification failed.');
       }
 
@@ -115,6 +126,7 @@ export async function POST(req: NextRequest) {
       const refreshToken = params.refresh_token || '';
       const payload = verifyOAuthRefreshToken(refreshToken);
       if (!payload) {
+        console.warn('OAuth token failure: invalid_refresh_token');
         return oauthError('invalid_grant', 'Refresh token is invalid or expired.');
       }
 

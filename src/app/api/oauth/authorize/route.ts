@@ -158,5 +158,5 @@ export async function POST(req: NextRequest) {
     target.searchParams.set('state', state);
   }
 
-  return NextResponse.redirect(target.toString(), 302);
+  return NextResponse.redirect(target.toString(), 303);
 }

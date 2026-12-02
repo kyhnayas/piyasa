@@ -124,8 +124,10 @@ const MCP_TOOLS = [
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-api-key',
+  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers':
+    'Content-Type, Authorization, x-api-key, Mcp-Session-Id, MCP-Protocol-Version',
+  'Access-Control-Expose-Headers': 'Mcp-Session-Id, WWW-Authenticate',
 };
 
 const updateSalarySchema = z.object({
@@ -174,6 +176,13 @@ function unauthorizedResponse(message: string) {
 }
 
 export async function OPTIONS() {
+  return new NextResponse(null, {
+    status: 200,
+    headers: CORS_HEADERS,
+  });
+}
+
+export async function DELETE() {
   return new NextResponse(null, {
     status: 200,
     headers: CORS_HEADERS,
@@ -244,7 +253,7 @@ export async function POST(req: NextRequest) {
           jsonrpc: '2.0',
           id: id ?? 1,
           result: {
-            protocolVersion: '2024-11-05',
+            protocolVersion: params?.protocolVersion || '2025-03-26',
             capabilities: {
               tools: {},
             },
