@@ -201,6 +201,43 @@ const TOOLS = [
     description: 'Platformda henüz detaylı kariyer raporu yayınlanmamış tüm YÖK bölümlerinin ve talep puanlarının listesi.',
     inputSchema: { type: 'object', properties: {} },
   },
+  {
+    name: 'get_pending_departments',
+    description: 'Talep gören YÖK bölümlerini ve öğrenci oy sayılarını listeler.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        limit: { type: 'number', description: 'Maksimum bölüm sayısı (varsayılan: 20)' },
+      },
+    },
+  },
+  {
+    name: 'get_outdated_professions',
+    description: 'Belirlenen gün sayısından (varsayılan 60 gün) daha uzun süredir güncellenmemiş mevcut meslekleri döndürür.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        limit: { type: 'number', description: 'Maksimum meslek sayısı (varsayılan: 20)' },
+        olderThanDays: { type: 'number', description: 'Güncelleme yaşı eşiği (gün, varsayılan: 60)' },
+      },
+    },
+  },
+  {
+    name: 'update_profession_salary',
+    description: 'Mevcut bir mesleğin maaş skalasını, örneklem sayısını ve açıklamasını günceller.',
+    inputSchema: {
+      type: 'object',
+      required: ['slug', 'minSalary', 'medianSalary', 'maxSalary'],
+      properties: {
+        slug: { type: 'string', description: 'Meslek slug kodu' },
+        minSalary: { type: 'number', description: 'Yeni P25 net maaş TL' },
+        medianSalary: { type: 'number', description: 'Yeni medyan net maaş TL' },
+        maxSalary: { type: 'number', description: 'Yeni P75 net maaş TL' },
+        sampleCount: { type: 'number', description: 'Yeni örneklem sayısı' },
+        description: { type: 'string', description: 'Güncel açıklama' },
+      },
+    },
+  },
 ];
 
 // 1. Araç Listeleme
@@ -640,6 +677,7 @@ Bugün:
       }
     }
 
+    case 'get_pending_departments':
     case 'get_pending_departments_queue': {
       const db = getD1Db();
       const allPending = ALL_FACULTY_CLUSTERS.flatMap(f => f.departments).filter(d => d.status === 'pending');
@@ -772,6 +810,63 @@ Bugün:
           },
         ],
       };
+    }
+
+    case 'get_outdated_professions': {
+      const args = request.params.arguments as any;
+      const limit = Math.min(100, Math.max(1, Number(args?.limit) || 20));
+      const olderThanDays = Math.min(3650, Math.max(0, Number(args?.olderThanDays ?? 60)));
+      const db = getD1Db();
+      if (!db) {
+        return { content: [{ type: 'text', text: 'Hata: Yerel D1 veritabanı bulunamadı.' }] };
+      }
+      try {
+        const rows = db.prepare(`
+          SELECT slug, title, category, min_salary, median_salary, max_salary, sample_count, updated_at
+          FROM ec_professions
+          WHERE (status = 'published' OR status IS NULL)
+            AND (updated_at IS NULL OR datetime(updated_at) <= datetime('now', '-' || ? || ' days'))
+          ORDER BY COALESCE(updated_at, '1970-01-01') ASC
+          LIMIT ?
+        `).all(olderThanDays, limit) as any[];
+        return {
+          content: [{ type: 'text', text: JSON.stringify({ success: true, olderThanDays, limit, professions: rows }, null, 2) }],
+        };
+      } catch (err: any) {
+        return { content: [{ type: 'text', text: 'Eski meslekler sorgulanırken hata: ' + err.message }] };
+      }
+    }
+
+    case 'update_profession_salary': {
+      const args = request.params.arguments as any;
+      const db = getD1Db();
+      if (!db) {
+        return { content: [{ type: 'text', text: 'Hata: Yerel D1 veritabanı bulunamadı.' }] };
+      }
+      try {
+        db.prepare(`
+          UPDATE ec_professions
+          SET min_salary = ?,
+              median_salary = ?,
+              max_salary = ?,
+              sample_count = COALESCE(?, sample_count),
+              description = COALESCE(?, description),
+              updated_at = datetime('now')
+          WHERE slug = ?
+        `).run(
+          Number(args.minSalary),
+          Number(args.medianSalary),
+          Number(args.maxSalary),
+          args.sampleCount ? Number(args.sampleCount) : null,
+          args.description || null,
+          args.slug
+        );
+        return {
+          content: [{ type: 'text', text: JSON.stringify({ success: true, slug: args.slug }, null, 2) }],
+        };
+      } catch (err: any) {
+        return { content: [{ type: 'text', text: 'Maaş güncellenirken hata: ' + err.message }] };
+      }
     }
 
     default:

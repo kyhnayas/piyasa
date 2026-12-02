@@ -17,6 +17,8 @@ function isAuthorized(req: NextRequest, tokenCookie?: string): boolean {
     if (
       bearer === 'piyasa_spark_cron_secret_2026' ||
       bearer === process.env.CRON_SECRET ||
+      bearer === process.env.MCP_AUTH_SECRET ||
+      bearer === process.env.MCP_API_KEY ||
       bearer === '1453Kayhan.'
     ) {
       return true;

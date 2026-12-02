@@ -161,6 +161,7 @@ export function formatRowToProfession(row: any): ProfessionData {
       sourceGrade: gradeLetter,
       confidenceLabel: sampleCount > 500 ? 'YÜKSEK' : 'ORTA',
       lastUpdated,
+      salaryYear: Number(row.salary_year) || 2026,
     },
     citySalaries: existingMock?.citySalaries || [
       { city: 'İstanbul', citySlug: 'istanbul', medianNet: istMedian, diffPercent: 18 },
@@ -238,7 +239,7 @@ export function getProfessionFromD1(slug: string): ProfessionData | null {
 export async function getProfessionAsync(slug: string): Promise<ProfessionData | null> {
   try {
     const rows = await queryCloudD1(
-      'SELECT id, slug, title, isco_code, category, description, min_salary, median_salary, max_salary, sample_count, grade, status, updated_at FROM ec_professions WHERE slug = ?',
+      'SELECT id, slug, title, isco_code, category, description, min_salary, median_salary, max_salary, sample_count, grade, status, updated_at, salary_year FROM ec_professions WHERE slug = ?',
       [slug]
     );
     if (rows && rows.length > 0) {
@@ -298,7 +299,7 @@ export function getAllProfessions(): ProfessionData[] {
 export async function getAllProfessionsAsync(): Promise<ProfessionData[]> {
   try {
     const rows = await queryCloudD1(
-      "SELECT id, slug, title, isco_code, category, description, min_salary, median_salary, max_salary, sample_count, grade, status, updated_at FROM ec_professions WHERE status = 'published' OR status IS NULL ORDER BY title ASC"
+      "SELECT id, slug, title, isco_code, category, description, min_salary, median_salary, max_salary, sample_count, grade, status, updated_at, salary_year FROM ec_professions WHERE status = 'published' OR status IS NULL ORDER BY title ASC"
     );
     if (rows && rows.length > 0) {
       return rows.map(formatRowToProfession);

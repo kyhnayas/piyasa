@@ -43,6 +43,7 @@ export interface ProfessionData {
     sourceGrade: 'A' | 'B' | 'C' | 'D' | 'E';
     confidenceLabel: 'YÜKSEK' | 'ORTA';
     lastUpdated: string;
+    salaryYear?: number;
   };
   citySalaries: {
     city: string;

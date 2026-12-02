@@ -47,8 +47,26 @@ export function buildProfessionSchema(profession: ProfessionData) {
   const { salaryStats, faq } = profession;
   const categorySlug = slugifyTurkish(profession.category);
   const canonicalUrl = `https://piyasa.work/meslekler/${profession.slug}`;
+  const salaryYear = salaryStats.salaryYear || 2026;
+  const isoDateModified = /^\d{4}-\d{2}-\d{2}/.test(salaryStats.lastUpdated || '')
+    ? salaryStats.lastUpdated.slice(0, 10)
+    : '2026-09-30';
 
   const graph: Record<string, any>[] = [
+    {
+      '@type': 'WebPage',
+      '@id': canonicalUrl,
+      url: canonicalUrl,
+      name: `${profession.title} Maaşları ve Kariyer Rehberi (${salaryYear})`,
+      inLanguage: 'tr-TR',
+      dateModified: isoDateModified,
+      isPartOf: {
+        '@id': 'https://piyasa.work/#website',
+      },
+      mainEntity: {
+        '@id': `${canonicalUrl}#occupation`,
+      },
+    },
     {
       '@type': 'BreadcrumbList',
       itemListElement: [
@@ -129,7 +147,8 @@ export function buildProfessionSchema(profession: ProfessionData) {
   };
 }
 
-export function buildDatasetSchema(totalProfessions: number = 486) {
+export function buildDatasetSchema(totalProfessions: number = 486, dateModified?: string) {
+  const resolvedDateModified = dateModified || new Date().toISOString().slice(0, 10);
   return {
     '@context': 'https://schema.org',
     '@type': 'Dataset',
@@ -139,6 +158,7 @@ export function buildDatasetSchema(totalProfessions: number = 486) {
     url: 'https://piyasa.work/veri-metodolojisi',
     inLanguage: 'tr-TR',
     isAccessibleForFree: true,
+    dateModified: resolvedDateModified,
     temporalCoverage: '2026-01-01/2026-12-31',
     spatialCoverage: {
       '@type': 'Country',
