@@ -162,7 +162,14 @@ function unauthorizedResponse(message: string) {
         message,
       },
     },
-    { status: 401, headers: CORS_HEADERS }
+    {
+      status: 401,
+      headers: {
+        ...CORS_HEADERS,
+        'WWW-Authenticate':
+          'Bearer realm="piyasa-mcp", resource_metadata="https://piyasa.work/.well-known/oauth-protected-resource"',
+      },
+    }
   );
 }
 
@@ -181,11 +188,17 @@ export async function GET(req: NextRequest) {
 
   const accept = req.headers.get('accept') || '';
   if (accept.includes('text/event-stream')) {
+    const queryToken =
+      req.nextUrl.searchParams.get('token') || req.nextUrl.searchParams.get('api_key');
+    const endpointUrl = queryToken
+      ? `https://piyasa.work/mcp?token=${encodeURIComponent(queryToken)}`
+      : 'https://piyasa.work/mcp';
+
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
       start(controller) {
         controller.enqueue(
-          encoder.encode(`event: endpoint\ndata: https://piyasa.work/mcp\n\n`)
+          encoder.encode(`event: endpoint\ndata: ${endpointUrl}\n\n`)
         );
       },
     });
