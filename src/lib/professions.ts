@@ -7,6 +7,19 @@ import { getDetailedRoleInfo } from '@/data/profession-details';
 import { queryCloudD1 } from '@/lib/cloud-d1';
 import { slugifyTurkish } from '@/lib/turkish-normalize';
 
+export interface ProfessionEnrichedContent {
+  detailedOverview?: string;
+  marketOutlook?: string;
+  tasks?: string[];
+  toolsAndTech?: string[];
+  dailyRoutine?: string;
+  education?: string[];
+  skills?: string[];
+  certifications?: { name: string; issuer: string }[];
+  interviewQuestions?: { question: string; category: string; tip: string }[];
+  enrichedAt?: string;
+}
+
 export interface RawProfessionRow {
   id?: string;
   slug: string;
@@ -22,6 +35,20 @@ export interface RawProfessionRow {
   status?: string;
   updated_at?: string;
   salary_year?: number;
+  content_json?: string | null;
+}
+
+export function parseEnrichedContentJson(raw?: string | null): ProfessionEnrichedContent | null {
+  if (!raw || typeof raw !== 'string') return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      return parsed as ProfessionEnrichedContent;
+    }
+  } catch {
+    // Ignore malformed JSON
+  }
+  return null;
 }
 
 export interface ProfessionDirectoryItem {
@@ -207,19 +234,41 @@ export function formatRowToProfession(row: any): ProfessionData {
   const lastUpdated = row.updated_at ? String(row.updated_at).slice(0, 10) : '2026-09-30';
 
   const detailed = getDetailedRoleInfo(row.slug, title, category);
+  const enriched = parseEnrichedContentJson(row.content_json);
 
   const tasks =
-    detailed.tasks && detailed.tasks.length > 0 ? detailed.tasks : existingMock?.tasks || [];
+    enriched?.tasks && enriched.tasks.length > 0
+      ? enriched.tasks
+      : detailed.tasks && detailed.tasks.length > 0
+        ? detailed.tasks
+        : existingMock?.tasks || [];
+  const toolsAndTech =
+    enriched?.toolsAndTech && enriched.toolsAndTech.length > 0
+      ? enriched.toolsAndTech
+      : detailed.toolsAndTech;
+  const dailyRoutine = enriched?.dailyRoutine || detailed.dailyRoutine;
   const education =
-    detailed.education && detailed.education.length > 0
-      ? detailed.education
-      : existingMock?.education || [];
+    enriched?.education && enriched.education.length > 0
+      ? enriched.education
+      : detailed.education && detailed.education.length > 0
+        ? detailed.education
+        : existingMock?.education || [];
   const skills =
-    detailed.skills && detailed.skills.length > 0 ? detailed.skills : existingMock?.skills || [];
+    enriched?.skills && enriched.skills.length > 0
+      ? enriched.skills
+      : detailed.skills && detailed.skills.length > 0
+        ? detailed.skills
+        : existingMock?.skills || [];
   const certifications =
-    detailed.certifications && detailed.certifications.length > 0
-      ? detailed.certifications
-      : existingMock?.certifications || [];
+    enriched?.certifications && enriched.certifications.length > 0
+      ? enriched.certifications
+      : detailed.certifications && detailed.certifications.length > 0
+        ? detailed.certifications
+        : existingMock?.certifications || [];
+  const interviewQuestions =
+    enriched?.interviewQuestions && enriched.interviewQuestions.length > 0
+      ? enriched.interviewQuestions
+      : detailed.interviewQuestions;
 
   const juniorMedian = Math.round(median * 0.7);
   const seniorMedian = Math.round(median * 1.35);
@@ -297,14 +346,16 @@ export function formatRowToProfession(row: any): ProfessionData {
     categorySlug: slugifyTurkish(category),
     summary: description,
     description: description,
+    detailedOverview: enriched?.detailedOverview,
+    marketOutlook: enriched?.marketOutlook,
     tasks,
-    toolsAndTech: detailed.toolsAndTech,
-    dailyRoutine: detailed.dailyRoutine,
+    toolsAndTech,
+    dailyRoutine,
     education,
     skills,
     certifications,
     legalRequirement: detailed.legalRequirement,
-    interviewQuestions: detailed.interviewQuestions,
+    interviewQuestions,
     careerLadder,
     salaryStats: {
       min,
@@ -331,17 +382,7 @@ export function formatRowToProfession(row: any): ProfessionData {
       { sector: 'Üretim & Sanayi', medianNet: Math.round(median * 1.02) },
       { sector: 'Perakende & E-Ticaret', medianNet: Math.round(median * 0.98) },
     ],
-    fieldExperiences: existingMock?.fieldExperiences || [
-      {
-        level: 'Mid Level',
-        city: 'İstanbul',
-        years: 4,
-        comment:
-          'Sektörde deneyim arttıkça şirketler arası geçişlerde %40-50 ücret sıçraması mümkün olabiliyor.',
-        workType: 'Hibrit',
-        verified: true,
-      },
-    ],
+    fieldExperiences: existingMock?.fieldExperiences || [],
     faq: dynamicFaq,
   };
 }
@@ -409,14 +450,24 @@ const getPublishedProfessionRowsCached = unstable_cache(
 
 const getProfessionRowBySlugCached = unstable_cache(
   async (slug: string): Promise<RawProfessionRow | null> => {
-    const rows = await queryCloudD1<RawProfessionRow>(
+    const withContent = await queryCloudD1<RawProfessionRow>(
+      'SELECT id, slug, title, isco_code, category, description, min_salary, median_salary, max_salary, sample_count, grade, status, updated_at, salary_year, content_json FROM ec_professions WHERE slug = ?',
+      [slug],
+      { allowStaticCache: true }
+    );
+    if (withContent && withContent.length > 0) {
+      return withContent[0];
+    }
+
+    // Safe fallback if content_json column has not yet been migrated on live D1
+    const withoutContent = await queryCloudD1<RawProfessionRow>(
       'SELECT id, slug, title, isco_code, category, description, min_salary, median_salary, max_salary, sample_count, grade, status, updated_at, salary_year FROM ec_professions WHERE slug = ?',
       [slug],
       { allowStaticCache: true }
     );
-    return rows && rows.length > 0 ? rows[0] : null;
+    return withoutContent && withoutContent.length > 0 ? withoutContent[0] : null;
   },
-  ['profession-row-by-slug-v1'],
+  ['profession-row-by-slug-v2'],
   { revalidate: 3600, tags: ['professions'] }
 );
 

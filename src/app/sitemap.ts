@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { getAllProfessions, getProfessionSlugsForSitemapAsync } from '@/lib/professions';
 import { queryCloudD1 } from '@/lib/cloud-d1';
+import { EDITORIAL_GUIDES } from '@/data/editorial-guides';
 
 export const revalidate = 3600;
 
@@ -87,16 +88,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'monthly',
       priority: 0.4,
     },
-  ];
-
-  if (hasEmdash) {
-    staticRoutes.push({
+    {
       url: `${baseUrl}/rehber`,
-      lastModified: STATIC_LAST_MODIFIED,
-      changeFrequency: 'daily',
+      lastModified: new Date('2026-12-12T00:00:00.000Z'),
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    },
+    ...EDITORIAL_GUIDES.map((g) => ({
+      url: `${baseUrl}/rehber/${g.slug}`,
+      lastModified: new Date(g.updatedAt),
+      changeFrequency: 'monthly' as const,
       priority: 0.85,
-    });
-  }
+    })),
+  ];
 
   // 2. Canonical Main Profession Routes (~486+ URLs, NO city doorway subpages)
   const dynamicRoutes: MetadataRoute.Sitemap = [];

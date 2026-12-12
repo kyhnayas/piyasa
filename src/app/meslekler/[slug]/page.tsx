@@ -291,6 +291,39 @@ export default async function ProfessionDetailPage({ params }: PageProps) {
           </section>
 
           {/* ========================================================================= */}
+          {/* 2.5. EDİTORYAL PİYASA ANALİZİ & KARİYER GÖRÜNÜMÜ */}
+          {/* ========================================================================= */}
+          {(profession.detailedOverview || profession.marketOutlook) && (
+            <section className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-5">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <h2 className="text-xl font-bold text-slate-900">
+                  {profession.title} — 2026 Piyasa Analizi ve Kariyer Görünümü
+                </h2>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-teal-800 bg-teal-50 px-2.5 py-1 rounded border border-teal-200 shrink-0">
+                  Editoryal Analiz
+                </span>
+              </div>
+              {profession.detailedOverview && (
+                <div className="space-y-2 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  {profession.detailedOverview.split('\n\n').map((para, idx) => (
+                    <p key={idx}>{para}</p>
+                  ))}
+                </div>
+              )}
+              {profession.marketOutlook && (
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                  <div className="text-xs font-bold uppercase tracking-wider text-teal-800">
+                    İstihdam Talebi & Ücret Trendi (2026)
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                    {profession.marketOutlook}
+                  </p>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ========================================================================= */}
           {/* 3. KARİYER BASAMAKLARI & DENEYİME GÖRE ÜCRETLER */}
           {/* ========================================================================= */}
           <section className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
@@ -582,23 +615,43 @@ export default async function ProfessionDetailPage({ params }: PageProps) {
           {/* ========================================================================= */}
           <section className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-4">
             <h2 className="text-lg font-bold text-slate-900">Anonim Saha Deneyimleri</h2>
-            <div className="space-y-3">
-              {fieldExperiences.map((exp, i) => (
-                <div key={i} className="p-4 rounded-lg bg-slate-50 border border-slate-200/80 space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-800">
-                      {exp.level} Seviye · {exp.city} ({exp.years} yıl tecrübe)
-                    </span>
-                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-medium">
-                      ✓ Doğrulanmış Bildirim
-                    </span>
+            {fieldExperiences.length > 0 ? (
+              <div className="space-y-3">
+                {fieldExperiences.map((exp, i) => (
+                  <div key={i} className="p-4 rounded-lg bg-slate-50 border border-slate-200/80 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-800">
+                        {exp.level} Seviye · {exp.city} ({exp.years} yıl tecrübe)
+                      </span>
+                      <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-medium">
+                        ✓ Doğrulanmış Bildirim
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 italic">
+                      &ldquo;{exp.comment}&rdquo;
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-600 italic">
-                    &ldquo;{exp.comment}&rdquo;
+                ))}
+              </div>
+            ) : (
+              <div className="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+                <div className="space-y-1">
+                  <div className="font-bold text-slate-800">
+                    {profession.title} için doğrulanmış saha notları toplanıyor
+                  </div>
+                  <p className="text-slate-600 leading-relaxed">
+                    Bu pozisyonda çalışıyorsanız yan haklar, çalışma modeli ve iş yükü gözlemlerinizi anonim olarak paylaşarak meslektaşlarınıza yol gösterebilirsiniz.
                   </p>
                 </div>
-              ))}
-            </div>
+                <Link
+                  href={`/maas-bildir?meslek=${profession.slug}`}
+                  className="inline-flex items-center justify-center space-x-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold shrink-0 transition-colors"
+                >
+                  <span>İlk Saha Gözlemini Paylaş</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            )}
           </section>
 
           {/* ========================================================================= */}

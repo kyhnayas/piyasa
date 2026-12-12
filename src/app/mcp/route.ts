@@ -104,18 +104,78 @@ const MCP_TOOLS = [
   {
     name: 'run_daily_automation',
     description:
-      'Günün 10 ila 20 mesleğini öncelikli bölümlerden otomatik olarak üretip Cloudflare D1 veritabanına ekler, öğrencilere bildirim gönderir ve tam işlem raporunu döner.',
+      'Varsayılan olarak mevcut ince meslek sayfalarını 2026 piyasa analizi ve sektörel görünümle zenginleştirir (mode: "enrich", AdSense/SEO kalite modu). İsteğe bağlı olarak mode: "expand" verilirse yeni meslekler ekler.',
     inputSchema: {
       type: 'object',
       properties: {
+        mode: {
+          type: 'string',
+          enum: ['enrich', 'expand'],
+          description: 'Varsayılan: "enrich" (mevcut meslekleri zenginleştirir). "expand" yeni meslek üretir.',
+        },
+        batchSize: { type: 'number', description: 'Zenginleştirilecek meslek sayısı (varsayılan: 15)' },
         forceMajorSlug: { type: 'string', description: 'İsteğe bağlı: Belirli bir bölüm slug kodu' },
+      },
+    },
+  },
+  {
+    name: 'get_thin_professions_to_enrich',
+    description:
+      'Henüz detaylı editoryal analizi (content_json) olmayan veya kısa açıklamalı mevcut meslekleri listeler. Gemini ile her mesleğe benzersiz, yüksek değerli içerik yazıp enrich_profession_content aracıyla kaydetmek için kullanılır.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        limit: { type: 'number', description: 'Döndürülecek maksimum meslek sayısı (varsayılan: 15, maks: 50)' },
+      },
+    },
+  },
+  {
+    name: 'enrich_profession_content',
+    description:
+      'Mevcut bir meslek sayfasına benzersiz, kapsamlı 2026 piyasa analizi, kariyer görünümü, görevler, araçlar ve mülakat soruları ekler; önbelleği anında yeniler.',
+    inputSchema: {
+      type: 'object',
+      required: ['slug', 'detailedOverview'],
+      properties: {
+        slug: { type: 'string', description: 'Meslek URL slug kodu (örn: makine-muhendisi)' },
+        description: { type: 'string', description: 'Güncellenmiş 2-3 cümlelik meslek özeti (80-2500 karakter)' },
+        detailedOverview: { type: 'string', description: 'En az 2 paragraflık özgün 2026 Türkiye piyasa analizi ve meslek incelemesi' },
+        marketOutlook: { type: 'string', description: 'İstihdam talebi, sektörel trendler ve yan hak beklentisi (2026)' },
+        tasks: { type: 'array', items: { type: 'string' }, description: 'Özgün temel görev ve sorumluluklar (3-8 madde)' },
+        toolsAndTech: { type: 'array', items: { type: 'string' }, description: 'Kullanılan başlıca araç ve yazılımlar' },
+        dailyRoutine: { type: 'string', description: 'Mesleğe özgü tipik bir iş günü rutini' },
+        education: { type: 'array', items: { type: 'string' }, description: 'Önerilen üniversite bölümleri / eğitim yolları' },
+        skills: { type: 'array', items: { type: 'string' }, description: 'Kritik yetkinlikler' },
+        certifications: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              issuer: { type: 'string' },
+            },
+          },
+          description: 'Mesleğe özgü öne çıkan sertifikalar',
+        },
+        interviewQuestions: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              question: { type: 'string' },
+              category: { type: 'string' },
+              tip: { type: 'string' },
+            },
+          },
+          description: 'Mesleğe özel teknik/davranışsal mülakat soruları',
+        },
       },
     },
   },
   {
     name: 'get_project_status',
     description:
-      'Piyasa.work platformunun canlı durumunu, toplam meslek sayısını, son güncelleme tarihlerini ve bekleyen talepleri özetler.',
+      'Piyasa.work platformunun canlı durumunu, toplam meslek sayısını, içerik zenginleştirme ilerlemesini, son güncelleme tarihlerini ve bekleyen talepleri özetler.',
     inputSchema: {
       type: 'object',
       properties: {},
@@ -137,9 +197,40 @@ const updateSalarySchema = z.object({
   medianSalary: z.number().finite().min(15000).max(4000000),
   maxSalary: z.number().finite().min(15000).max(6000000),
   sampleCount: z.number().finite().int().min(1).max(1000000).optional(),
-  description: z.string().min(10).max(2000).optional(),
+  description: z.string().min(10).max(4000).optional(),
   salaryYear: z.number().int().min(2024).max(2035).optional(),
   grade: z.enum(['Grade A', 'Grade B', 'Grade C', 'Grade D', 'Grade E']).optional(),
+});
+
+const enrichContentSchema = z.object({
+  slug: z.string().min(2).max(120).regex(/^[a-z0-9-]+$/, 'Geçersiz slug biçimi'),
+  description: z.string().min(80).max(2500).optional(),
+  detailedOverview: z.string().min(150).max(4000),
+  marketOutlook: z.string().min(80).max(2500).optional(),
+  tasks: z.array(z.string().min(5).max(400)).min(3).max(8).optional(),
+  toolsAndTech: z.array(z.string().min(1).max(150)).max(15).optional(),
+  dailyRoutine: z.string().min(20).max(1500).optional(),
+  education: z.array(z.string().min(2).max(200)).max(10).optional(),
+  skills: z.array(z.string().min(2).max(150)).max(15).optional(),
+  certifications: z
+    .array(
+      z.object({
+        name: z.string().min(2).max(200),
+        issuer: z.string().min(2).max(150),
+      })
+    )
+    .max(10)
+    .optional(),
+  interviewQuestions: z
+    .array(
+      z.object({
+        question: z.string().min(10).max(500),
+        category: z.string().min(2).max(100),
+        tip: z.string().min(10).max(600),
+      })
+    )
+    .max(8)
+    .optional(),
 });
 
 const addProfessionSchema = z.object({
@@ -848,8 +939,148 @@ export async function POST(req: NextRequest) {
         }
 
         case 'run_daily_automation': {
-          const autoResult = await runSparkDailyAutomation({ forceMajorSlug: args.forceMajorSlug });
+          const mode = args.mode === 'expand' || args.mode === 'enrich' ? args.mode : undefined;
+          const batchSize = args.batchSize !== undefined ? Number(args.batchSize) : undefined;
+          const autoResult = await runSparkDailyAutomation({
+            forceMajorSlug: args.forceMajorSlug,
+            mode,
+            batchSize,
+          });
           resultText = JSON.stringify(autoResult, null, 2);
+          break;
+        }
+
+        case 'get_thin_professions_to_enrich': {
+          await ensureProfessionSchemaColumns();
+          const limit = Math.min(50, Math.max(1, Math.round(Number(args.limit) || 15)));
+
+          const countRows = await queryCloudD1<{ cnt: number }>(
+            `SELECT COUNT(*) as cnt FROM ec_professions
+             WHERE (status = 'published' OR status IS NULL)
+               AND (content_json IS NULL OR TRIM(content_json) = '' OR LENGTH(COALESCE(description, '')) < 240)`
+          );
+
+          const rows = await queryCloudD1<{
+            slug: string;
+            title: string;
+            category: string;
+            median_salary: number;
+            sample_count: number;
+            description: string;
+          }>(
+            `SELECT slug, title, category, median_salary, sample_count, description
+             FROM ec_professions
+             WHERE (status = 'published' OR status IS NULL)
+               AND (content_json IS NULL OR TRIM(content_json) = '' OR LENGTH(COALESCE(description, '')) < 240)
+             ORDER BY COALESCE(sample_count, 0) DESC, COALESCE(updated_at, '1970-01-01') ASC
+             LIMIT ?`,
+            [limit]
+          );
+
+          resultText = JSON.stringify(
+            {
+              success: true,
+              remainingThinProfessions: Number(countRows[0]?.cnt) || rows.length,
+              returnedCount: rows.length,
+              professions: rows.map((r) => ({
+                slug: r.slug,
+                title: r.title,
+                category: r.category,
+                medianSalary: Number(r.median_salary) || 0,
+                sampleCount: Number(r.sample_count) || 0,
+                descriptionLength: (r.description || '').length,
+                currentDescription: r.description || '',
+                url: `https://piyasa.work/meslekler/${r.slug}`,
+              })),
+              instructionForGemini:
+                'Her meslek için şablondan uzak, o mesleğin gerçek saha pratiklerine dayalı özgün detailedOverview (2+ paragraf), marketOutlook, tasks, toolsAndTech ve interviewQuestions yazıp enrich_profession_content aracını çağırın.',
+            },
+            null,
+            2
+          );
+          break;
+        }
+
+        case 'enrich_profession_content': {
+          await ensureProfessionSchemaColumns();
+
+          const parsed = enrichContentSchema.safeParse(args);
+          if (!parsed.success) {
+            resultText = JSON.stringify(
+              {
+                success: false,
+                error: parsed.error.errors[0]?.message || 'Geçersiz içerik parametreleri.',
+                details: parsed.error.issues,
+              },
+              null,
+              2
+            );
+            break;
+          }
+
+          const { slug, description, ...contentFields } = parsed.data;
+          const existing = await queryCloudD1<{ slug: string; title: string; content_json?: string }>(
+            'SELECT slug, title, content_json FROM ec_professions WHERE slug = ?',
+            [slug]
+          );
+
+          if (!existing || existing.length === 0) {
+            resultText = JSON.stringify(
+              {
+                success: false,
+                error: `Meslek bulunamadı: '${slug}'.`,
+              },
+              null,
+              2
+            );
+            break;
+          }
+
+          let prevContent: Record<string, any> = {};
+          if (existing[0].content_json) {
+            try {
+              prevContent = JSON.parse(existing[0].content_json) || {};
+            } catch {
+              prevContent = {};
+            }
+          }
+
+          const mergedContent = {
+            ...prevContent,
+            ...contentFields,
+            enrichedAt: new Date().toISOString(),
+          };
+
+          const ok = await executeCloudD1(
+            `UPDATE ec_professions
+             SET description = COALESCE(?, description),
+                 content_json = ?,
+                 updated_at = datetime('now')
+             WHERE slug = ?`,
+            [description ?? null, JSON.stringify(mergedContent), slug]
+          );
+
+          if (!ok) {
+            resultText = JSON.stringify(
+              { success: false, error: 'Cloudflare D1 içerik zenginleştirme kaydı başarısız oldu.' },
+              null,
+              2
+            );
+            break;
+          }
+
+          revalidateProfessionsCache(slug);
+
+          resultText = JSON.stringify(
+            {
+              success: true,
+              message: `'${existing[0].title}' sayfası özgün 2026 editoryal analiziyle zenginleştirildi ve önbellek yenilendi.`,
+              slug,
+              url: `https://piyasa.work/meslekler/${slug}`,
+            },
+            null,
+            2
+          );
           break;
         }
 
@@ -1009,8 +1240,13 @@ export async function POST(req: NextRequest) {
 
         case 'get_project_status': {
           await ensureProfessionSchemaColumns();
-          const totalProfs = await queryCloudD1<{ cnt: number; oldest: string; newest: string }>(
-            'SELECT COUNT(*) as cnt, MIN(updated_at) as oldest, MAX(updated_at) as newest FROM ec_professions'
+          const totalProfs = await queryCloudD1<{
+            cnt: number;
+            oldest: string;
+            newest: string;
+            enriched: number;
+          }>(
+            "SELECT COUNT(*) as cnt, MIN(updated_at) as oldest, MAX(updated_at) as newest, SUM(CASE WHEN content_json IS NOT NULL AND TRIM(content_json) != '' THEN 1 ELSE 0 END) as enriched FROM ec_professions"
           );
           const totalDemands = await queryCloudD1<{ sumVotes: number; cnt: number }>(
             'SELECT SUM(vote_count) as sumVotes, COUNT(*) as cnt FROM major_demand_counts'
@@ -1019,12 +1255,17 @@ export async function POST(req: NextRequest) {
             "SELECT COUNT(*) as cnt FROM major_demand_requests WHERE email IS NOT NULL AND email != '' AND status = 'pending'"
           );
 
+          const totalCount = Number(totalProfs[0]?.cnt) || 0;
+          const enrichedCount = Number(totalProfs[0]?.enriched) || 0;
+
           resultText = JSON.stringify(
             {
               status: 'online',
               platform: 'Piyasa.work',
               database: 'Cloudflare D1 (piyasa-db)',
-              totalProfessionsInDatabase: totalProfs[0]?.cnt || 486,
+              totalProfessionsInDatabase: totalCount,
+              enrichedProfessionsCount: enrichedCount,
+              thinProfessionsRemaining: Math.max(0, totalCount - enrichedCount),
               oldestProfessionUpdate: totalProfs[0]?.oldest || null,
               newestProfessionUpdate: totalProfs[0]?.newest || null,
               totalStudentVotes: totalDemands[0]?.sumVotes || 0,

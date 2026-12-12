@@ -11,6 +11,8 @@ export interface ProfessionData {
   categorySlug: string;
   summary: string;
   description: string;
+  detailedOverview?: string;
+  marketOutlook?: string;
   tasks: string[];
   toolsAndTech?: string[];
   dailyRoutine?: string;

@@ -38,7 +38,9 @@ export async function GET(req: NextRequest) {
 
   try {
     const forceMajorSlug = req.nextUrl.searchParams.get('majorSlug') || undefined;
-    const result = await runSparkDailyAutomation({ forceMajorSlug });
+    const rawMode = req.nextUrl.searchParams.get('mode');
+    const mode = rawMode === 'expand' || rawMode === 'enrich' ? rawMode : undefined;
+    const result = await runSparkDailyAutomation({ forceMajorSlug, mode });
     return NextResponse.json(result);
   } catch (error: any) {
     console.error('Error running Spark automation (GET):', error);
@@ -57,7 +59,8 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
     const forceMajorSlug = body.majorSlug || undefined;
-    const result = await runSparkDailyAutomation({ forceMajorSlug });
+    const mode = body.mode === 'expand' || body.mode === 'enrich' ? body.mode : undefined;
+    const result = await runSparkDailyAutomation({ forceMajorSlug, mode });
     return NextResponse.json(result);
   } catch (error: any) {
     console.error('Error running Spark automation (POST):', error);

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getProfessionDirectoryItemsAsync } from '@/lib/professions';
 import { extractDynamicSectors } from '@/lib/sectors';
+import { EDITORIAL_GUIDES } from '@/data/editorial-guides';
 
 export const revalidate = 3600;
 
@@ -30,8 +31,14 @@ export async function GET() {
     '- [Maaş Karşılaştırma](https://piyasa.work/maas-karsilastir): İki meslek ve iki şehir arasında yan yana ücret kıyaslaması',
     '- [Hangi Bölüm Ne İş Yapar?](https://piyasa.work/hangi-bolum-ne-is-yapar): YÖK lisans bölümleri mezun istihdam ve maaş rehberi',
     '- [Anonim Maaş Bildir](https://piyasa.work/maas-bildir): Anonim maaş katkı formu',
+    '- [Kariyer ve Maaş Rehberleri](https://piyasa.work/rehber): 2026 vergi dilimleri, sektör raporları, pazarlık ve iş hukuku rehberleri',
     '- [Veri Metodolojisi](https://piyasa.work/veri-metodolojisi): Tukey IQR ve A-F kaynak derecelendirme standartları',
     '- [Hakkımızda](https://piyasa.work/hakkimizda) | [İletişim](https://piyasa.work/iletisim)',
+    '',
+    '## Editoryal Rehberler ve 2026 Raporları',
+    ...EDITORIAL_GUIDES.map(
+      (g) => `- [${g.title}](https://piyasa.work/rehber/${g.slug}): ${g.excerpt}`
+    ),
     '',
     '## Öne Çıkan Sektörler',
     ...sectors.slice(0, 15).map(

@@ -192,3 +192,85 @@ export function buildDatasetSchema(totalProfessions: number = 486, dateModified?
     ],
   };
 }
+
+export interface GuideSchemaInput {
+  slug: string;
+  title: string;
+  metaDescription: string;
+  category: string;
+  publishedAt: string;
+  updatedAt: string;
+  faq?: Array<{ q: string; a: string }>;
+}
+
+export function buildGuideArticleSchema(guide: GuideSchemaInput) {
+  const canonicalUrl = `https://piyasa.work/rehber/${guide.slug}`;
+  const graph: Record<string, any>[] = [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Ana Sayfa',
+          item: 'https://piyasa.work',
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Kariyer ve Maaş Rehberleri',
+          item: 'https://piyasa.work/rehber',
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: guide.title,
+          item: canonicalUrl,
+        },
+      ],
+    },
+    {
+      '@type': 'Article',
+      '@id': `${canonicalUrl}#article`,
+      headline: guide.title,
+      description: guide.metaDescription,
+      articleSection: guide.category,
+      inLanguage: 'tr-TR',
+      datePublished: guide.publishedAt,
+      dateModified: guide.updatedAt,
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': canonicalUrl,
+      },
+      author: {
+        '@id': 'https://piyasa.work/#organization',
+      },
+      publisher: {
+        '@id': 'https://piyasa.work/#organization',
+      },
+      isPartOf: {
+        '@id': 'https://piyasa.work/#website',
+      },
+    },
+  ];
+
+  if (guide.faq && guide.faq.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${canonicalUrl}#faq`,
+      mainEntity: guide.faq.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.a,
+        },
+      })),
+    });
+  }
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': graph,
+  };
+}

@@ -64,6 +64,9 @@ export function Navbar() {
               <Link href="/maas-karsilastir" className="hover:text-slate-950 transition-colors">
                 Karşılaştır
               </Link>
+              <Link href="/rehber" className="hover:text-slate-950 transition-colors">
+                Rehber
+              </Link>
               <Link href="/veri-metodolojisi" className="hover:text-slate-950 transition-colors">
                 Metodoloji
               </Link>
@@ -135,6 +138,13 @@ export function Navbar() {
               className="block px-3 py-2 rounded-md text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               Maaş Karşılaştır
+            </Link>
+            <Link
+              href="/rehber"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="block px-3 py-2 rounded-md text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Kariyer & Maaş Rehberleri
             </Link>
             <Link
               href="/veri-metodolojisi"

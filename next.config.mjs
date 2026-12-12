@@ -33,37 +33,31 @@ const nextConfig = {
   },
 
   async rewrites() {
-    const emdashUrl = process.env.EMDASH_URL || 'http://127.0.0.1:4321';
-    const coreRewrites = [
-      {
-        source: '/rehber',
-        destination: `${emdashUrl}/rehber`,
-      },
-      {
-        source: '/rehber/:path*',
-        destination: `${emdashUrl}/rehber/:path*`,
-      },
-      {
-        source: '/raporlar',
-        destination: `${emdashUrl}/raporlar`,
-      },
-      {
-        source: '/raporlar/:path*',
-        destination: `${emdashUrl}/raporlar/:path*`,
-      },
-      {
-        source: '/_emdash/:path*',
-        destination: `${emdashUrl}/_emdash/:path*`,
-      },
-      {
-        source: '/_image/:path*',
-        destination: `${emdashUrl}/_image/:path*`,
-      },
-      {
-        source: '/_astro/:path*',
-        destination: `${emdashUrl}/_astro/:path*`,
-      },
-    ];
+    const emdashUrl = process.env.EMDASH_URL;
+    const coreRewrites = emdashUrl
+      ? [
+          {
+            source: '/raporlar',
+            destination: `${emdashUrl}/raporlar`,
+          },
+          {
+            source: '/raporlar/:path*',
+            destination: `${emdashUrl}/raporlar/:path*`,
+          },
+          {
+            source: '/_emdash/:path*',
+            destination: `${emdashUrl}/_emdash/:path*`,
+          },
+          {
+            source: '/_image/:path*',
+            destination: `${emdashUrl}/_image/:path*`,
+          },
+          {
+            source: '/_astro/:path*',
+            destination: `${emdashUrl}/_astro/:path*`,
+          },
+        ]
+      : [];
 
     // Vite development rewrites strictly isolated to development mode to prevent arbitrary file read / information disclosure
     const devRewrites = isDev

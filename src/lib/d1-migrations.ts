@@ -36,6 +36,10 @@ export async function ensureProfessionSchemaColumns(): Promise<void> {
       );
     }
 
+    if (!colNames.has('content_json')) {
+      await executeCloudD1('ALTER TABLE ec_professions ADD COLUMN content_json TEXT');
+    }
+
     schemaVerified = true;
   } catch (err) {
     console.error('ensureProfessionSchemaColumns error:', err);

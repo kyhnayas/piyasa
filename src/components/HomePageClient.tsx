@@ -18,6 +18,7 @@ import {
   MARKET_TRENDS,
   LATEST_DATA_UPDATES,
 } from '@/data/mock-data';
+import { EDITORIAL_GUIDES } from '@/data/editorial-guides';
 import type { ProfessionDirectoryItem } from '@/lib/professions';
 import type { SectorOption } from '@/lib/sectors';
 import { SearchModal } from '@/components/SearchModal';
@@ -386,6 +387,59 @@ export function HomePageClient({
                   {s.name}
                 </div>
                 <div className="text-[11px] text-slate-400">{s.count} Meslek Profili</div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* 4.5. KARİYER & MAAŞ REHBERLERİ */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 pb-4 border-b border-slate-200">
+          <div>
+            <div className="text-xs font-bold uppercase tracking-wider text-teal-700">
+              Editoryal Analizler
+            </div>
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
+              Kariyer &amp; Maaş Rehberleri (2026)
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              Bordro vergi dilimleri, sektör maaş raporları, mülakat pazarlığı ve iş hukuku rehberleri.
+            </p>
+          </div>
+          <Link
+            href="/rehber"
+            className="mt-3 sm:mt-0 inline-flex items-center space-x-1 text-xs font-bold text-teal-700 hover:text-teal-900 transition-colors"
+          >
+            <span>Tüm Rehberleri İncele ({EDITORIAL_GUIDES.length})</span>
+            <ChevronRight className="w-4 h-4" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {EDITORIAL_GUIDES.slice(0, 3).map((guide) => (
+            <Link
+              key={guide.slug}
+              href={`/rehber/${guide.slug}`}
+              className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs hover:shadow-md hover:border-teal-300 transition-all flex flex-col justify-between group"
+            >
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="px-2 py-0.5 rounded bg-teal-50 border border-teal-200 text-teal-800 font-bold">
+                    {guide.category}
+                  </span>
+                  <span className="text-slate-400">{guide.readingTimeMinutes} dk okuma</span>
+                </div>
+                <h3 className="text-base font-bold text-slate-900 group-hover:text-teal-800 transition-colors leading-snug">
+                  {guide.title}
+                </h3>
+                <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                  {guide.excerpt}
+                </p>
+              </div>
+              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-teal-700">
+                <span>Rehberi Oku</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </Link>
           ))}

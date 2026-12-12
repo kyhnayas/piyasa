@@ -3,6 +3,8 @@
  * Yasal İmza Yetkileri, Meslek Odası Kayıtları ve Özgün Mülakat Soruları Sözlüğü
  */
 
+import { normalizeTurkish } from '@/lib/turkish-normalize';
+
 export interface InterviewQuestion {
   question: string;
   category: 'Teknik / Mesleki' | 'Davranışsal / İK' | 'Vaka & Kriz Çözümü';
@@ -539,121 +541,690 @@ export const DETAILED_PROFESSION_PROFILES: Record<string, DetailedRoleInfo> = {
 
 /**
  * Akıllı Alan & Sektör Heuristic Motoru:
- * Eğer meslek önceden tanımlanmamış bir meslekse (örneğin Spark ile yeni eklendiyse),
- * jenerik bir kalıp yerine unvan ve kategori köklerini analiz ederek
- * gerçekçi görevler, saat saat günlük rutin, kanuni oda şartları ve mülakat soruları üretir.
+ * Özel profili bulunmayan mesleklerde unvan ve kategori köklerini 14 disiplin kümesine ayırarak
+ * alana özgü görevler, araçlar, günlük rutin, kanuni oda şartları ve mülakat soruları üretir.
  */
-export function getProfessionDetails(slug: string, title: string = '', category: string = ''): DetailedRoleInfoWithQuestions {
+export function getProfessionDetails(
+  slug: string,
+  title: string = '',
+  category: string = ''
+): DetailedRoleInfoWithQuestions {
   const roleProfile = DETAILED_PROFESSION_PROFILES[slug];
   if (roleProfile) {
     return {
       ...roleProfile,
-      interviewQuestions: roleProfile.interviewQuestions || generateSmartInterviewQuestions(title, category)
+      interviewQuestions:
+        roleProfile.interviewQuestions || generateSmartInterviewQuestions(title, category),
     };
   }
 
-  const titleLower = title.toLowerCase();
-  const catLower = category.toLowerCase();
+  const t = normalizeTurkish(title);
+  const c = normalizeTurkish(category);
+  const combined = `${t} ${c}`;
+  const hasAny = (keywords: string[]) => keywords.some((kw) => combined.includes(kw));
 
-  // 1. MÜHENDİSLİK ALANI
-  if (titleLower.includes('mühendis') || titleLower.includes('muhendis') || catLower.includes('mühendis')) {
-    const isImzaYetkisi = titleLower.includes('makine') || titleLower.includes('inşaat') || titleLower.includes('insaat') || 
-                          titleLower.includes('elektrik') || titleLower.includes('harita') || titleLower.includes('çevre') || titleLower.includes('gıda');
+  // 1. YAZILIM, VERİ, YAPAY ZEKA & SİBER GÜVENLİK
+  if (
+    hasAny([
+      'yazilim',
+      'developer',
+      'gelistirici',
+      'veri',
+      'yapay zeka',
+      'devops',
+      'bulut',
+      'cloud',
+      'siber',
+      'bilisim',
+      'sistem',
+      'ag ',
+      'network',
+      'qa',
+      'test',
+      'full stack',
+      'frontend',
+      'backend',
+      'mobil',
+      'oyun',
+      'erp',
+      'sap',
+    ])
+  ) {
+    return {
+      tasks: [
+        `${title} alanında ölçeklenebilir sistem, yazılım veya veri mimarilerinin tasarlanması ve kod/konfigürasyon kalitesinin korunması.`,
+        'CI/CD süreçleri, otomatik test senaryoları ve kod gözden geçirme (Code Review) standartlarının uygulanması.',
+        'Performans, gecikme (latency), veritabanı sorgu optimizasyonu ve güvenlik açıklarının proaktif olarak giderilmesi.',
+        'Ürün yönetimi ve diğer teknik ekiplerle sprint planlamalarında teknik efor ve mimari risk analizlerinin paylaşılması.',
+        'Canlı ortam izleme (observability), log analizi ve olay müdahale (incident response) süreçlerinin yürütülmesi.',
+      ],
+      toolsAndTech: [
+        'Git & CI/CD (GitHub Actions / GitLab)',
+        'Docker / Kubernetes & Bulut (AWS / Azure / GCP)',
+        'SQL & NoSQL Veritabanları',
+        'Jira / Linear & Observability (Grafana / Sentry)',
+        'Otomasyon & Test Çatıları',
+      ],
+      dailyRoutine:
+        'Sabah günlük stand-up ve canlı sistem metriklerinin kontrolüyle başlar; gün içinde geliştirme/mimari görevler ve pull request incelemeleri yürütülür, öğleden sonra teknik tasarım ve sprint koordinasyonu yapılır.',
+      education: [
+        'Bilgisayar Mühendisliği (Lisans)',
+        'Yazılım Mühendisliği',
+        'Yönetim Bilişim Sistemleri / İstatistik / Matematik',
+      ],
+      skills: [
+        'Sistem & Mimari Tasarım',
+        'Algoritmik Problem Çözme',
+        'Veri Modelleri & SQL',
+        'Güvenlik & Performans Optimizasyonu',
+        'Çevik (Agile) Ekip İletişimi',
+      ],
+      certifications: [
+        { name: 'AWS / Azure / Google Cloud Associate Sertifikasyonu', issuer: 'Cloud Provider' },
+        { name: 'ISTQB / CNCF veya Alana Özgü Teknik Akreditasyon', issuer: 'Uluslararası Kurul' },
+      ],
+      interviewQuestions: generateSmartInterviewQuestions(title, 'Teknoloji'),
+    };
+  }
+
+  // 2. MÜHENDİSLİK ALANI
+  if (
+    hasAny([
+      'muhendis',
+      'mekanik',
+      'otomasyon',
+      'plc',
+      'kalite',
+      'uretim',
+      'imalat',
+      'enerji',
+      'havacilik',
+      'kimya',
+      'gida',
+      'jeoloji',
+      'maden',
+      'metalurji',
+      'biomedikal',
+      'biyomedikal',
+    ])
+  ) {
+    const isImzaYetkisi = hasAny([
+      'makine',
+      'insaat',
+      'elektrik',
+      'harita',
+      'cevre',
+      'gida',
+      'kimya',
+      'maden',
+      'jeoloji',
+    ]);
 
     return {
       tasks: [
         `${title} disiplinine özgü teknik projelerin, hesaplamaların ve mühendislik şartnamelerinin hazırlanması.`,
-        `Saha, üretim veya laboratuvar ortamında teknik standartlara (TSE/ISO/CE) ve iş güvenliği kurallarına tam uyumun denetlenmesi.`,
-        `CAD/CAE, simülasyon ve hesaplama araçları kullanılarak maliyet düşürücü ve verimlilik artırıcı tasarım revizyonlarının yapılması.`,
-        `Tedarikçiler, taşeronlar ve denetim heyetleriyle teknik el sıkışma toplantılarının koordine edilmesi.`,
-        `Periyodik teknik hakediş, ilerleme raporları ve risk değerlendirme analizlerinin yönetime sunulması.`
+        'Saha, üretim veya laboratuvar ortamında TSE/ISO/CE standartlarına ve 6331 sayılı İSG mevzuatına tam uyumun denetlenmesi.',
+        'CAD/CAE, simülasyon ve istatistiksel kalite kontrol (SPC) araçlarıyla maliyet ve verimlilik iyileştirmesi yapılması.',
+        'Tedarikçiler, taşeronlar ve teknik denetim heyetleriyle muayene/kabul süreçlerinin koordine edilmesi.',
+        'Periyodik teknik hakediş, kapasite raporu ve kök neden (RCA) analizlerinin yönetime sunulması.',
       ],
-      toolsAndTech: ['Sektörel 3D CAD & Analiz Programları', 'Teknik Hesaplama & Simülasyon Araçları', 'ERP & Üretim Planlama Modülleri', 'MS Excel & Proje Yönetim Araçları'],
-      dailyRoutine: `Sabah saha ve operasyon planlamasının kontrolü, teknik hesap ve tasarım revizyonlarının incelenmesi; öğleden sonra kalite kontrol ve tedarikçi teknik görüşmeleri.`,
+      toolsAndTech: [
+        'Sektörel 3D CAD & CAE / Simülasyon Yazılımları',
+        'ERP & Üretim Planlama (SAP PP/MM)',
+        'Minitab / İstatistiksel Kalite Kontrol',
+        'MS Project & İleri Excel',
+      ],
+      dailyRoutine:
+        'Sabah saha ve üretim hattı kontrolleriyle başlar; teknik hesap ve çizim revizyonlarının ardından öğleden sonra kalite testleri, tedarikçi görüşmeleri ve teknik raporlama gerçekleştirilir.',
       education: [`${title.replace(' Uzmanı', '').replace(' Yöneticisi', '')} Lisans Programı (4 Yıl)`],
-      skills: ['Mühendislik Hesaplamaları', 'Mevzuat & Kalite Standartları', 'Proje Yönetimi', 'Problem Çözme', 'Risk Analizi'],
-      certifications: [
-        { name: 'TMMOB İlgili Mühendis Odası Kayıt & Sicil Belgesi', issuer: 'TMMOB' },
-        { name: 'Sektörel Uzmanlık & İş Güvenliği Belgesi', issuer: 'Yetkili Akreditasyon Kurumu' }
+      skills: [
+        'Mühendislik Hesaplamaları & Analiz',
+        'TSE / ISO / CE Kalite Standartları',
+        'Proje & Maliyet Yönetimi',
+        'Kök Neden Analizi (FMEA / 8D)',
+        'İSG & Teknik Risk Yönetimi',
       ],
-      legalRequirement: isImzaYetkisi ? {
-        isRegulated: true,
-        lawName: '3458 Sayılı Mühendislik ve Mimarlık Hakkında Kanun',
-        chamber: 'TMMOB İlgili Meslek Odası',
-        requiredDegree: 'YÖK Onaylı 4 Yıllık İlgili Mühendislik Lisans Diploması',
-        licenseOrRegistry: 'Oda Kaydı ve Proje / Şantiye İmza Yetkisi',
-        summaryText: `3458 sayılı Mühendislik Kanunu uyarınca bu unvanı taşımak ve resmi projelerde imza yetkisi kullanabilmek için ilgili mühendislik lisans diploması ve TMMOB meslek odası kaydı zorunludur.`
-      } : undefined,
-      interviewQuestions: generateSmartInterviewQuestions(title, 'Mühendislik')
+      certifications: [
+        { name: 'TMMOB İlgili Mühendis Odası Sicil & SMM Belgesi', issuer: 'TMMOB' },
+        { name: 'ISO 9001 / Yalın Altı Sigma (Six Sigma) Sertifikası', issuer: 'Akredite Kuruluş' },
+      ],
+      legalRequirement: isImzaYetkisi
+        ? {
+            isRegulated: true,
+            lawName: '3458 Sayılı Mühendislik ve Mimarlık Hakkında Kanun',
+            chamber: 'TMMOB İlgili Meslek Odası',
+            requiredDegree: 'YÖK Onaylı 4 Yıllık İlgili Mühendislik Lisans Diploması',
+            licenseOrRegistry: 'Oda Sicil Kaydı ve Proje / Şantiye İmza Yetkisi',
+            summaryText:
+              '3458 sayılı Mühendislik Kanunu uyarınca bu unvanı taşımak ve resmi projelerde imza yetkisi kullanabilmek için ilgili mühendislik lisans diploması ve TMMOB meslek odası kaydı zorunludur.',
+          }
+        : undefined,
+      interviewQuestions: generateSmartInterviewQuestions(title, 'Mühendislik'),
     };
   }
 
-  // 2. SAĞLIK VE TIP ALANI
-  if (catLower.includes('sağlık') || catLower.includes('tıp') || titleLower.includes('hekim') || titleLower.includes('terapist') || titleLower.includes('sağlık')) {
+  // 3. SAĞLIK VE TIP ALANI
+  if (
+    hasAny([
+      'saglik',
+      'tip',
+      'hekim',
+      'doktor',
+      'hemsire',
+      'ebe',
+      'fizyoterapist',
+      'diyetisyen',
+      'odyolog',
+      'eczaci',
+      'dis ',
+      'tibbi',
+      'anestezi',
+      'radyoloji',
+      'paramedik',
+      'acil',
+      'rehabilitasyon',
+    ])
+  ) {
     return {
       tasks: [
-        `Danışan veya hastaların klinik değerlendirmesini yapmak, etik standartlara uygun tedavi ve bakım süreçlerini planlamak.`,
-        `Sağlık Bakanlığı protokollerine, tıbbi mevzuata ve hasta hakları ilkelerine tam riayet etmek.`,
-        `Klinik tetkik ve vaka kayıtlarını ilgili sağlık bilgi yönetim sistemlerine (HBYS) eksiksiz işlemek.`,
-        `Multidisipliner sağlık ekibiyle düzenli vaka toplantıları yaparak hasta takip planını güncellemek.`
+        'Danışan veya hastaların klinik değerlendirmesini yapmak, kanıta dayalı tıbbi protokoller çerçevesinde bakım/tedavi süreçlerini uygulamak.',
+        'Sağlık Bakanlığı yönetmeliklerine, enfeksiyon kontrol standartlarına ve hasta mahremiyeti ilkelerine tam riayet etmek.',
+        'Klinik tetkik, anamnez ve vaka gözlemlerini Sağlık Bilgi Yönetim Sistemlerine (HBYS / e-Nabız) eksiksiz işlemek.',
+        'Multidisipliner hekim ve sağlık personeli ekibiyle vaka değerlendirme toplantılarına katılarak takip planını güncellemek.',
       ],
-      toolsAndTech: ['Sağlık Bilgi Yönetim Sistemi (HBYS)', 'Medikal Takip & Dozaj Yazılımları', 'Branşa Özgü Teşhis / Muayene Ekipmanları'],
-      dailyRoutine: `Sabah vizit ve randevulu hasta seansları, teşhis ve tedavi protokollerinin uygulanması, vaka epikrizlerinin arşivlenmesi.`,
-      education: [`İlgili 4-6 Yıllık Sağlık / Fakülte Lisans Diploması`],
-      skills: ['Klinik Değerlendirme', 'Hasta İletişimi & Empati', 'Tıbbi Etik & Mevzuat', 'Kriz Müdahalesi'],
+      toolsAndTech: [
+        'Hastane Bilgi Yönetim Sistemi (HBYS)',
+        'Medikal Takip, Görüntüleme (PACS) & Dozaj Yazılımları',
+        'Branşa Özgü Teşhis ve Klinik Ekipmanlar',
+      ],
+      dailyRoutine:
+        'Sabah poliklinik/servis vizitleri ve randevulu hasta değerlendirmeleriyle başlar; gün içinde klinik uygulamalar, tetkik yorumlama ve vaka epikrizlerinin arşivlenmesi yürütülür.',
+      education: ['İlgili 4–6 Yıllık Tıp veya Sağlık Bilimleri Lisans/Ön Lisans Programı'],
+      skills: [
+        'Klinik Değerlendirme & Triyaj',
+        'Hasta İletişimi & Etik',
+        'Tıbbi Mevzuat & Hasta Güvenliği',
+        'Acil Durum & Kriz Yönetimi',
+      ],
       certifications: [
-        { name: 'Sağlık Bakanlığı Tescilli Diploma / Uzmanlık Belgesi', issuer: 'Sağlık Bakanlığı' },
-        { name: 'Mesleki Birlik / Oda Kaydı', issuer: 'İlgili Meslek Birliği' }
+        { name: 'Sağlık Bakanlığı Tescilli Diploma / Uzmanlık Belgesi', issuer: 'T.C. Sağlık Bakanlığı' },
+        { name: 'Temel / İleri Yaşam Desteği ve Branş Sertifikası', issuer: 'Yetkili Sağlık Kurulu' },
       ],
       legalRequirement: {
         isRegulated: true,
-        lawName: '1219 Sayılı Tababet ve Şuabatı San\'atlarının Tarzı İcrasına Dair Kanun',
-        chamber: 'Sağlık Bakanlığı & İlgili Meslek Birliği',
-        requiredDegree: 'Sağlık Bakanlığı Tescilli İlgili Lisans Diploması',
+        lawName: "1219 Sayılı Tababet ve Şuabatı San'atlarının Tarzı İcrasına Dair Kanun",
+        chamber: 'T.C. Sağlık Bakanlığı & İlgili Meslek Birliği',
+        requiredDegree: 'Sağlık Bakanlığı Tescilli İlgili Sağlık Diploması',
         licenseOrRegistry: 'Bakanlık Diploma Tescili & Mesleki Uygulama Ruhsatı',
-        summaryText: `Sağlık hizmeti sunabilmek ve hasta kabul edebilmek için Sağlık Bakanlığı onaylı ilgili lisans diploması ve yasal mesleki tescil zorunludur.`
+        summaryText:
+          'Türkiye’de sağlık hizmeti sunabilmek ve hasta kabul edebilmek için Sağlık Bakanlığı onaylı ilgili diploma ve yasal mesleki tescil zorunludur.',
       },
-      interviewQuestions: generateSmartInterviewQuestions(title, 'Sağlık')
+      interviewQuestions: generateSmartInterviewQuestions(title, 'Sağlık'),
     };
   }
 
-  // 3. GENEL AKILLI FALLBACK
+  // 4. HUKUK, MEVZUAT & UYUM
+  if (hasAny(['hukuk', 'avukat', 'hakim', 'savci', 'noter', 'icra', 'uyum', 'compliance', 'arabulucu'])) {
+    return {
+      tasks: [
+        'Ticari sözleşmelerin, protokollerin ve şirket içi uyum politikalarının Türk mevzuatına göre hazırlanması ve müzakere edilmesi.',
+        'Yargı mercileri, arabuluculuk süreçleri ve düzenleyici kurumlar nezdinde hukuki dosya ve savunma stratejilerinin yürütülmesi.',
+        'KVKK, iş hukuku ve ticaret hukuku kapsamında şirket içi risk değerlendirmelerinin ve hukuki mütalaaların hazırlanması.',
+        'Güncel Yargıtay içtihatları ve Resmi Gazete mevzuat değişikliklerinin operasyon birimlerine raporlanması.',
+      ],
+      toolsAndTech: ['UYAP Portalı', 'Lexpera / Kazancı İçtihat', 'Sözleşme Yaşam Döngüsü (CLM)', 'KVKK Uyum Araçları'],
+      dailyRoutine:
+        'Sabah UYAP dosya ve duruşma tebligat kontrolleriyle başlar; gün içinde sözleşme revizyonları, hukuki mütalaa yazımı ve müzakere toplantıları yürütülür.',
+      education: ['Hukuk Fakültesi (Lisans)'],
+      skills: ['Sözleşme Hukuku & Müzakere', 'Mevzuat & İçtihat Analizi', 'KVKK & Kurumsal Uyum', 'Dilekçe & Mütalaa Yazımı'],
+      certifications: [
+        { name: 'Avukatlık Ruhsatnamesi / Resmi Adli Sicil', issuer: 'Türkiye Barolar Birliği / Adalet Bakanlığı' },
+        { name: 'Arabuluculuk veya KVKK Uyum Sertifikası', issuer: 'Adalet Bakanlığı / Akredite Kurum' },
+      ],
+      legalRequirement: {
+        isRegulated: true,
+        lawName: '1136 Sayılı Avukatlık Kanunu',
+        chamber: 'Türkiye Barolar Birliği & İlgili İl Barosu',
+        requiredDegree: 'Hukuk Fakültesi Lisans Diploması',
+        licenseOrRegistry: 'Yasal Staj + Baro Ruhsatnamesi (Dava Temsili İçin)',
+        summaryText:
+          'Yargı mercilerinde temsil ve resmi avukatlık unvanı için Hukuk Fakültesi diploması, 1 yıllık yasal staj ve Baro levhasına kayıt zorunludur.',
+      },
+      interviewQuestions: generateSmartInterviewQuestions(title, 'Hukuk'),
+    };
+  }
+
+  // 5. FİNANS, MUHASEBE, DENETİM & BANKACILIK
+  if (
+    hasAny([
+      'finans',
+      'muhasebe',
+      'mali',
+      'denetim',
+      'audit',
+      'banka',
+      'aktuerya',
+      'yatirim',
+      'sigorta',
+      'vergi',
+      'butce',
+      'hazine',
+      'kredi',
+      'ekonomist',
+      'iktisat',
+    ])
+  ) {
+    return {
+      tasks: [
+        'Bilanço, gelir tablosu, nakit akış ve bütçe-gerçekleşen (Budget vs. Actual) finansal raporlarının VUK / UFRS standartlarına göre hazırlanması.',
+        'Vergi mevzuatı, KDV/Kurumlar beyanları veya BDDK/SPK uyumlu iç kontrol ve risk denetimlerinin yürütülmesi.',
+        'Maliyet muhasebesi, kârlılık analizi, işletme sermayesi ve nakit yönetimi modellerinin kurulması.',
+        'Yönetim kurulu, bankalar ve bağımsız denetçiler için periyodik finansal sunumların ve finansman projeksiyonlarının hazırlanması.',
+      ],
+      toolsAndTech: ['SAP FI/CO / Logo / Netsis / Luca', 'İleri Excel (Power Query / Finansal Modelleme)', 'Power BI / Tableau', 'GİB / e-Defter'],
+      dailyRoutine:
+        'Sabah banka nakit pozisyonu ve döviz/likidite kontrolleriyle başlar; gün içinde mizan/bütçe analizleri, finansal modelleme ve departman harcama onayları gerçekleştirilir.',
+      education: ['İktisat / İşletme / Maliye', 'Ekonometri / Bankacılık ve Finans', 'Endüstri Mühendisliği'],
+      skills: ['Finansal Modelleme & Değerleme', 'VUK / UFRS / TFRS Raporlama', 'Bütçe & Nakit Akış Yönetimi', 'Vergi & Risk Analizi'],
+      certifications: [
+        { name: 'SMMM / YMM Ruhsatı (Mali Müşavirlik Rolleri İçin)', issuer: 'TÜRMOB' },
+        { name: 'CFA / SMMM / SPK Düzey 3 veya CIA Sertifikası', issuer: 'CFA Institute / SPL / IIA' },
+      ],
+      interviewQuestions: generateSmartInterviewQuestions(title, 'Finans'),
+    };
+  }
+
+  // 6. MİMARLIK, İÇ MİMARLIK & TASARIM
+  if (
+    hasAny([
+      'mimar',
+      'tasarim',
+      'grafik',
+      'ui',
+      'ux',
+      'animasyon',
+      'moda',
+      'tekstil tasarim',
+      'gorsel iletisim',
+      'peyzaj',
+      'sehir ve bolge',
+    ])
+  ) {
+    return {
+      tasks: [
+        'Konsept geliştirme, kullanıcı/mekan ihtiyaç analizi ve ölçekli teknik çizimlerin veya arayüz prototiplerinin hazırlanması.',
+        'Malzeme, tipografi, renk sistemleri, ergonomi ve uygulanabilirlik standartlarına göre tasarım kılavuzlarının oluşturulması.',
+        'Uygulama ekipleri, şantiye veya yazılım geliştiricilerle tasarım el sıkışma (hand-off) ve revizyon kontrollerinin yapılması.',
+        'Müşteri/paydaş sunumları için 3B görselleştirme, maket veya etkileşimli prototiplerin üretilmesi.',
+      ],
+      toolsAndTech: ['AutoCAD / Revit / Rhino / 3ds Max', 'Figma / Adobe Creative Cloud (Photoshop, Illustrator)', 'Blender / SketchUp / V-Ray'],
+      dailyRoutine:
+        'Sabah tasarım briefleri ve referans araştırmalarıyla başlar; gün içinde CAD/BIM çizimleri veya Figma/Adobe üretimleri ve akşam saatlerinde revizyon değerlendirmeleri yapılır.',
+      education: ['Mimarlık / İç Mimarlık', 'Endüstriyel Tasarım / Grafik Tasarım', 'Görsel İletişim Tasarımı'],
+      skills: ['Konsept & Mekansal/Görsel Tasarım', 'BIM / CAD / UI Prototipleme', 'Malzeme & Üretim Bilgisi', 'Portföy & Sunum Becerisi'],
+      certifications: [
+        { name: 'TMMOB Mimarlar / İç Mimarlar Odası Sicili (Yapı İmza Yetkisi İçin)', issuer: 'TMMOB' },
+        { name: 'Autodesk Certified / Google UX / Adobe Akreditasyonu', issuer: 'Autodesk / Google / Adobe' },
+      ],
+      interviewQuestions: generateSmartInterviewQuestions(title, 'Tasarım'),
+    };
+  }
+
+  // 7. PAZARLAMA, DİJİTAL MEDYA, İLETİŞİM & SATIŞ
+  if (
+    hasAny([
+      'pazarlama',
+      'seo',
+      'reklam',
+      'medya',
+      'iletisim',
+      'satis',
+      'e-ticaret',
+      'eticaret',
+      'marka',
+      'halkla',
+      'gazeteci',
+      'icerik',
+      'growth',
+      'crm',
+      'ihracat',
+      'musteri',
+    ])
+  ) {
+    return {
+      tasks: [
+        'Hedef kitle segmentasyonu, marka konumlandırma veya B2B/B2C satış hunisi (funnel) stratejilerinin planlanması ve yürütülmesi.',
+        'Dijital kampanyalar (Meta, Google Ads, SEO, CRM) veya saha satış hedeflerinin ROAS, CAC ve dönüşüm metrikleriyle optimize edilmesi.',
+        'A/B testleri, rakip fiyat/pazar analizleri ve kampanya performans raporlarının haftalık yönetime sunulması.',
+        'Ajans, içerik ekibi ve ürün/kategori birimleriyle lansman ve müşteri tutundurma (retention) projelerinin koordine edilmesi.',
+      ],
+      toolsAndTech: ['Google Analytics 4 & Tag Manager', 'Google Ads / Meta Business / Search Console', 'HubSpot / Salesforce CRM', 'SEMrush / Ahrefs / Looker Studio'],
+      dailyRoutine:
+        'Sabah kampanya ROAS/satış pipeline metriklerinin analiziyle başlar; gün içinde bütçe optimizasyonu, müşteri/ajans görüşmeleri ve yeni büyüme deneylerinin kurgulanmasıyla devam eder.',
+      education: ['İşletme / Pazarlama / İletişim', 'Halkla İlişkiler ve Reklamcılık', 'Yeni Medya / İktisat'],
+      skills: ['Performans Pazarlama & Analitik', 'Satış & Müzakere Stratejisi', 'SEO / İçerik & CRM Yönetimi', 'Dönüşüm Optimizasyonu (CRO)'],
+      certifications: [
+        { name: 'Google Analytics & Google Ads Sertifikasyonu', issuer: 'Google Skillshop' },
+        { name: 'HubSpot Inbound / Meta Blueprint Sertifikası', issuer: 'HubSpot / Meta' },
+      ],
+      interviewQuestions: generateSmartInterviewQuestions(title, 'Pazarlama'),
+    };
+  }
+
+  // 8. İNSAN KAYNAKLARI, YÖNETİM & İŞLETME
+  if (
+    hasAny([
+      'insan kaynaklari',
+      'ik ',
+      'ise alim',
+      'talent',
+      'bordro',
+      'isletme',
+      'yonetim',
+      'yonetici',
+      'proje',
+      'urun',
+      'strateji',
+      'danisman',
+      'operasyon',
+      'idari',
+    ])
+  ) {
+    return {
+      tasks: [
+        'Kurumsal hedefler doğrultusunda ekip, süreç, bütçe veya yetenek yönetimi yol haritalarının planlanması ve yürütülmesi.',
+        '4857 sayılı İş Kanunu, SGK teşvikleri veya kurumsal KPI/OKR performans değerlendirme sistemlerinin eksiksiz işletilmesi.',
+        'Departmanlar arası iş akışlarının darboğazlardan arındırılması, verimlilik ve çalışan bağlılığı projelerinin uygulanması.',
+        'Üst yönetim için düzenli operasyonel metrik, maliyet ve risk raporlarının hazırlanması.',
+      ],
+      toolsAndTech: ['SAP SuccessFactors / Logo Bordro / Kolay İK', 'Jira / Asana / Notion', 'Microsoft 365 & İleri Excel', 'LinkedIn Recruiter / Power BI'],
+      dailyRoutine:
+        'Sabah ekip öncelikleri ve operasyonel KPI takibiyle başlar; gün içinde paydaş/mülakat toplantıları, süreç iyileştirme çalışmaları ve raporlama ile sürer.',
+      education: ['İşletme / Çalışma Ekonomisi ve Endüstri İlişkileri', 'Endüstri Mühendisliği / Psikoloji', 'Kamu Yönetimi'],
+      skills: ['Süreç & Paydaş Yönetimi', 'OKR / KPI Analitiği', 'İş Hukuku & İletişim', 'Stratejik Planlama & Liderlik'],
+      certifications: [
+        { name: 'PMP / PRINCE2 veya SHRM / İK Uzmanlık Sertifikası', issuer: 'PMI / SHRM / Akredite Kurum' },
+        { name: 'İş Hukuku & Bordro Uygulamaları Sertifikası', issuer: 'Akredite Eğitim Kurumu' },
+      ],
+      interviewQuestions: generateSmartInterviewQuestions(title, 'Yönetim'),
+    };
+  }
+
+  // 9. EĞİTİM, ÖĞRETMENLİK & AKADEMİ
+  if (hasAny(['ogretmen', 'egitim', 'egitmen', 'akademi', 'rehberlik', 'pdr', 'okul', 'okutman', 'antrenor'])) {
+    return {
+      tasks: [
+        'MEB müfredatı veya kurumsal/akademik öğrenme hedeflerine uygun yıllık ders planı ve ölçme-değerlendirme materyallerinin hazırlanması.',
+        'Öğrenci veya katılımcıların bireysel öğrenme hızlarını takip ederek geri bildirim ve rehberlik desteği sağlanması.',
+        'Etkileşimli öğretim teknolojileri, proje tabanlı öğrenme ve vaka çalışmalarıyla ders içi katılımın artırılması.',
+        'Veli/yönetim görüşmeleri, akademik gelişim raporları ve zümre koordinasyon toplantılarının yürütülmesi.',
+      ],
+      toolsAndTech: ['Akıllı Tahta & LMS (Moodle / Canvas / Google Classroom)', 'Ölçme-Değerlendirme ve Sunum Araçları', 'E-Okul / MEBBİS / Kurumsal Portal'],
+      dailyRoutine:
+        'Sabah ders/oturum hazırlıkları ve materyal kontrolüyle başlar; gün içinde aktif ders anlatımı, öğrenci değerlendirmesi ve veli/zümre görüşmeleri yürütülür.',
+      education: ['Eğitim Fakültesi İlgili Öğretmenlik Lisans Programı', 'Fen-Edebiyat Fakültesi + Pedagojik Formasyon'],
+      skills: ['Müfredat & Ders Tasarımı', 'Sınıf Yönetimi & İletişim', 'Ölçme ve Değerlendirme', 'Eğitim Teknolojileri'],
+      certifications: [
+        { name: 'MEB Öğretmenlik / Pedagojik Formasyon Belgesi', issuer: 'T.C. Milli Eğitim Bakanlığı / YÖK' },
+        { name: 'Eğitimde Dijital Araçlar / Yabancı Dil Yetkinliği', issuer: 'Akredite Kurum' },
+      ],
+      interviewQuestions: generateSmartInterviewQuestions(title, 'Eğitim'),
+    };
+  }
+
+  // 10. LOJİSTİK, TEDARİK ZİNCİRİ, DIŞ TİCARET & DENİZCİLİK
+  if (
+    hasAny([
+      'lojistik',
+      'tedarik',
+      'dis ticaret',
+      'gumruk',
+      'deniz',
+      'gemi',
+      'kaptan',
+      'pilot',
+      'ucus',
+      'depo',
+      'satin alma',
+      'nakliye',
+      'ulastirma',
+      'liman',
+    ])
+  ) {
+    return {
+      tasks: [
+        'Kara, deniz ve hava yolu taşımacılığı ile uluslararası tedarik zinciri operasyonlarının Incoterms standartlarına göre planlanması.',
+        'Gümrük beyannameleri, akreditif, menşe şahadetnamesi ve ithalat/ihracat mevzuat süreçlerinin hatasız takip edilmesi.',
+        'Stok devir hızı, depo kapasitesi, navlun maliyetleri ve tedarikçi SLA performanslarının optimize edilmesi.',
+        'Taşıma sigortası, hasar/gecikme krizleri ve alternatif rota planlamalarının yönetilmesi.',
+      ],
+      toolsAndTech: ['SAP MM/WM / WMS Depo Sistemleri', 'Evrim / Gümrük Otomasyon Yazılımları', 'ERP Tedarik Modülleri', 'İleri Excel & GPS/Filo Takip'],
+      dailyRoutine:
+        'Sabah sevkiyat, konşimento ve gümrük çıkış durumlarının kontrolüyle başlar; gün içinde navlun pazarlığı, depo/stok planlama ve tedarikçi koordinasyonu yapılır.',
+      education: ['Uluslararası Ticaret ve Lojistik', 'Denizcilik / Ulaştırma Mühendisliği', 'İşletme / İktisat'],
+      skills: ['Incoterms & Gümrük Mevzuatı', 'Navlun & Tedarikçi Müzakeresi', 'Stok & Depo Optimizasyonu', 'Kriz & Rota Yönetimi'],
+      certifications: [
+        { name: 'Gümrük Müşavirliği / Yardımcılığı veya ÜDY/ODY Belgesi', issuer: 'T.C. Ticaret / Ulaştırma Bakanlığı' },
+        { name: 'APICS CSCP / CIPS Tedarik Zinciri Sertifikası', issuer: 'ASCM / CIPS' },
+      ],
+      interviewQuestions: generateSmartInterviewQuestions(title, 'Lojistik'),
+    };
+  }
+
+  // 11. TURİZM, OTELCİLİK & GASTRONOMİ
+  if (hasAny(['turizm', 'otel', 'gastronomi', 'asci', 'sef', 'mutfak', 'konaklama', 'seyahat', 'rehber', 'yiyecek', 'icecek'])) {
+    return {
+      tasks: [
+        'Misafir deneyimi, operasyonel hizmet kalitesi ve HACCP / hijyen standartlarının eksiksiz uygulanması.',
+        'Doluluk oranları, menü/reçete maliyeti (food cost) veya sezonluk personel vardiyalarının verimli planlanması.',
+        'Tedarikçi stok kontrolü, rezervasyon kanalları (OTA) ve VIP misafir taleplerinin koordine edilmesi.',
+        'Misafir geri bildirimlerinin analiz edilerek hizmet standartlarının sürekli iyileştirilmesi.',
+      ],
+      toolsAndTech: ['Opera PMS / Fidelio Otel Sistemleri', 'POS & Reçete Maliyet Yazılımları', 'OTA Kanal Yöneticileri (Booking/Expedia)', 'HACCP Takip Sistemleri'],
+      dailyRoutine:
+        'Sabah vardiya devir teslimi, rezervasyon/doluluk veya mutfak hazırlık (mise en place) kontrolleriyle başlar; gün içinde operasyon ve misafir memnuniyeti yönetilir.',
+      education: ['Turizm ve Otel İşletmeciliği', 'Gastronomi ve Mutfak Sanatları', 'Turizm Rehberliği'],
+      skills: ['Misafir İlişkileri & Hizmet Kalitesi', 'Maliyet & Stok (Cost Control)', 'HACCP & Hijyen Standartları', 'Yabancı Dil & Ekip Koordinasyonu'],
+      certifications: [
+        { name: 'Hijyen ve HACCP Gıda Güvenliği Sertifikası', issuer: 'Yetkili Eğitim Kurumu' },
+        { name: 'TURSAB / Kültür ve Turizm Bakanlığı Kokartı (Rehberlik)', issuer: 'T.C. Kültür ve Turizm Bakanlığı' },
+      ],
+      interviewQuestions: generateSmartInterviewQuestions(title, 'Turizm'),
+    };
+  }
+
+  // 12. TARIM, ZİRAAT, ORMAN & VETERİNERLİK
+  if (hasAny(['ziraat', 'tarim', 'orman', 'veteriner', 'su urunleri', 'bitki', 'toprak', 'bahce', 'hayvan'])) {
+    return {
+      tasks: [
+        'Saha, sera, çiftlik veya orman sahalarında bitki sağlığı, hayvan refahı ve verimlilik analizlerinin gerçekleştirilmesi.',
+        'Sulama, gübreleme, ilaçlama veya aşılama/klinik protokollerinin Tarım ve Orman Bakanlığı mevzuatına göre planlanması.',
+        'Toprak/su laboratuvar verilerinin yorumlanması, iklim ve hastalık risklerine karşı önleyici tedbirlerin alınması.',
+        'Üretici danışmanlığı, hasat/üretim planlaması ve kalite sertifikasyon (İyi Tarım / Organik) süreçlerinin yürütülmesi.',
+      ],
+      toolsAndTech: ['CBS / GIS Haritalama', 'Tarım & Sürü Yönetim Yazılımları', 'İklim & Toprak Sensörleri', 'Klinik / Laboratuvar Analiz Araçları'],
+      dailyRoutine:
+        'Sabah saha/çiftlik veya klinik kontrolleriyle başlar; numune analizleri, reçete/bakım planlaması ve üretici raporlamasıyla devam eder.',
+      education: ['Ziraat Fakültesi / Orman Fakültesi', 'Veteriner Fakültesi (5 Yıl)', 'Su Ürünleri Mühendisliği'],
+      skills: ['Saha & Üretim Planlama', 'Hastalık/Zararlı Teşhisi', 'Mevzuat & Gıda Güvenliği', 'Veri Analizi & Sürdürülebilirlik'],
+      certifications: [
+        { name: 'TMMOB ZMO / OMO / TVHB Meslek Odası Sicili', issuer: 'İlgili Meslek Odası / Birliği' },
+        { name: 'Bitki Koruma Ürünleri Reçete Yazma / İyi Tarım Yetkisi', issuer: 'T.C. Tarım ve Orman Bakanlığı' },
+      ],
+      interviewQuestions: generateSmartInterviewQuestions(title, 'Tarım'),
+    };
+  }
+
+  // 13. PSİKOLOJİ, SOSYAL HİZMET & İNSANİ BİLİMLER
+  if (hasAny(['psikolog', 'psikoloji', 'sosyolog', 'sosyal hizmet', 'tercuman', 'cevirmen', 'dilbilim', 'tarih', 'felsefe', 'edebiyat', 'arkeolog'])) {
+    return {
+      tasks: [
+        `${title} uzmanlık alanı kapsamında birey, topluluk veya metin/kültür odaklı araştırma, analiz ve danışmanlık süreçlerinin yürütülmesi.`,
+        'Mesleki etik kurallar, gizlilik ilkeleri ve bilimsel yöntemlerle vaka veya proje raporlarının hazırlanması.',
+        'Kurumsal projeler, sivil toplum çalışmaları veya çok dilli/çok disiplinli ekip süreçlerinde uzman görüşü sunulması.',
+        'Alanla ilgili güncel akademik literatür ve uygulama metodolojilerinin iş akışlarına entegre edilmesi.',
+      ],
+      toolsAndTech: ['SPSS / Jamovi İstatistik Araçları', 'CAT Çeviri Araçları (Trados/MemoQ) veya Vaka Takip Sistemleri', 'Akademik Literatür Veritabanları'],
+      dailyRoutine:
+        'Sabah randevu/proje planlaması ve vaka hazırlıklarıyla başlar; gün içinde görüşmeler, saha/literatür analizi ve gizlilik esaslı raporlama gerçekleştirilir.',
+      education: ['İlgili 4 Yıllık Fen-Edebiyat / İnsani ve Sosyal Bilimler Lisans Programı'],
+      skills: ['Bilimsel Araştırma & Analiz', 'Etik & İletişim Yetkinliği', 'Raporlama & Dokümantasyon', 'Problem Çözme & Empati'],
+      certifications: [
+        { name: 'Alana Özgü Akredite Uygulayıcı / Test Sertifikası', issuer: 'Türk Psikologlar Derneği / İlgili Kurum' },
+        { name: 'Yeminli Tercümanlık / Proje Yönetimi Belgesi', issuer: 'Noterlik / Akredite Kuruluş' },
+      ],
+      interviewQuestions: generateSmartInterviewQuestions(title, 'Sosyal Bilimler'),
+    };
+  }
+
+  // 14. GENEL AKILLI FALLBACK
   return {
     tasks: [
-      `${title} operasyonel süreçlerinin kurumsal hedeflere ve kalite standartlarına uygun icra edilmesi.`,
-      `İlgili iç departmanlar ve dış paydaşlarla koordinasyon sağlanarak performans raporlarının hazırlanması.`,
-      `Sektörel güncellemelerin ve verimlilik artıran metodolojilerin iş akışlarına entegre edilmesi.`,
-      `Müşteri veya paydaş memnuniyetini artıracak standart operasyon prosedürlerinin (SOP) uygulanması.`
+      `${title} operasyonel süreçlerinin ${category || 'sektörel'} kalite standartlarına ve kurumsal hedeflere uygun biçimde yürütülmesi.`,
+      'İlgili iç birimler ve dış paydaşlarla koordinasyon sağlanarak haftalık/aylık performans raporlarının hazırlanması.',
+      'Maliyet, zaman ve kaynak verimliliğini artıracak standart operasyon prosedürlerinin (SOP) uygulanması.',
+      `${category || 'İlgili'} alanındaki güncel mevzuat, araç ve piyasa pratiklerinin iş süreçlerine entegre edilmesi.`,
     ],
-    toolsAndTech: ['Sektörel ERP & Veri Sistemleri', 'Microsoft Office / 365 Araçları', 'Proje Yönetimi & Raporlama Araçları'],
-    dailyRoutine: `Günlük iş planlaması, operasyonel süreç kontrolleri, paydaş taleplerinin karşılanması ve performans değerlendirme raporlaması.`,
-    education: ['İlgili 4 Yıllık Üniversite Lisans / Meslek Yüksekokulu Bölümleri'],
-    skills: ['Analitik Düşünme', 'Zaman Yönetimi', 'Yazılı & Sözlü İletişim', 'Süreç Takibi & Raporlama'],
+    toolsAndTech: [
+      'Sektörel ERP & Operasyon Sistemleri',
+      'Microsoft 365 / İleri Excel Raporlama',
+      'Proje Takip ve İş Birliği Araçları',
+    ],
+    dailyRoutine: `Günlük operasyon planlaması, ${title} sorumluluk alanındaki süreç kontrolleri, paydaş taleplerinin çözümlenmesi ve performans raporlaması.`,
+    education: [`${category || 'İlgili Alan'} Kapsamında 4 Yıllık Lisans veya 2 Yıllık Meslek Yüksekokulu Programları`],
+    skills: [
+      'Analitik Planlama',
+      'Süreç & Zaman Yönetimi',
+      'Kurumsal İletişim',
+      'Raporlama & Kalite Takibi',
+    ],
     certifications: [
-      { name: 'Mesleki Yeterlilik Kurumu (MYK) Belgesi', issuer: 'MYK Yetkili Belgelendirme Kuruluşu' },
-      { name: 'Sektörel Yetkinlik Sertifikası', issuer: 'İlgili Meslek Enstitüsü' }
+      { name: 'Mesleki Yeterlilik Kurumu (MYK) Ulusal Yeterlilik Belgesi', issuer: 'MYK Yetkili Kuruluş' },
+      { name: `${category || 'Sektörel'} Uzmanlık Sertifikası`, issuer: 'İlgili Meslek Enstitüsü' },
     ],
-    interviewQuestions: generateSmartInterviewQuestions(title, category)
+    interviewQuestions: generateSmartInterviewQuestions(title, category),
   };
 }
 
 function generateSmartInterviewQuestions(title: string, category: string): InterviewQuestion[] {
+  const cat = normalizeTurkish(category);
+
+  if (cat.includes('teknoloji') || cat.includes('bilisim') || cat.includes('yazilim')) {
+    return [
+      {
+        question: `${title} olarak üretim ortamında (production) yüksek trafik altında performans darboğazı veya hata artışı gözlemlediğinizde teşhis ve müdahale sıranız nedir?`,
+        category: 'Vaka & Kriz Çözümü',
+        tip: 'Log/APM metrikleriyle kök nedeni izole etme, geri alma (rollback) veya önbellek/sorgu iyileştirmesi ve post-mortem dokümantasyon adımlarını anlatın.',
+      },
+      {
+        question: 'Teknik borç (technical debt) ile yeni özellik teslim hızı arasındaki dengeyi ürün ekibiyle nasıl müzakere edersiniz?',
+        category: 'Davranışsal / İK',
+        tip: 'Riskin iş etkisini (bakım maliyeti, hata oranı) somutlaştırarak kademeli refactor planı sunduğunuz bir örneği paylaşın.',
+      },
+      {
+        question: `${title} rolünde veri güvenliği, kod kalitesi ve sürdürülebilir mimari adına uyguladığınız temel pratikler nelerdir?`,
+        category: 'Teknik / Mesleki',
+        tip: 'Otomatik testler, Code Review kriterleri, yetkilendirme ve girdi doğrulama standartlarına somut örnekler verin.',
+      },
+    ];
+  }
+
+  if (cat.includes('muhendis')) {
+    return [
+      {
+        question: `${title} görevinde tasarım veya üretim aşamasında beklenmeyen bir tolerans/kalite sapması ortaya çıktığında kök neden analizini nasıl yürütürsünüz?`,
+        category: 'Vaka & Kriz Çözümü',
+        tip: '5-Why, Balık Kılçığı (Ishikawa) veya 8D metodolojisiyle ölçüm doğrulaması ve kalıcı düzeltici faaliyet (CAPA) adımlarını açıklayın.',
+      },
+      {
+        question: 'Maliyet düşürme hedefiyle ürün güvenliği veya yasal standartlar çeliştiğinde nasıl bir teknik alternatif geliştirirsiniz?',
+        category: 'Davranışsal / İK',
+        tip: 'TSE/ISO/İSG kırmızı çizgilerinden taviz vermeden malzeme/proses optimizasyonu ile nasıl denge kurduğunuzu aktarın.',
+      },
+      {
+        question: `${title} alanında kullandığınız simülasyon, CAD veya saha ölçüm yöntemlerinin doğrulamasını gerçek test sonuçlarıyla nasıl kıyaslarsınız?`,
+        category: 'Teknik / Mesleki',
+        tip: 'Prototip/numune testleriyle model kalibrasyonu ve güvenlik katsayısı yaklaşımınızı özetleyin.',
+      },
+    ];
+  }
+
+  if (cat.includes('saglik')) {
+    return [
+      {
+        question: `${title} olarak yoğun poliklinik veya servis akışı sırasında yüksek riskli bir vaka ile karşılaştığınızda önceliklendirmeyi nasıl yaparsınız?`,
+        category: 'Vaka & Kriz Çözümü',
+        tip: 'Triyaj ilkeleri, acil müdahale protokolleri ve multidisipliner ekip içi net iletişim adımlarını vurgulayın.',
+      },
+      {
+        question: 'Tedavi veya bakım sürecine direnç gösteren ya da kaygısı yüksek bir hasta/hasta yakını ile güven ilişkisini nasıl kurarsınız?',
+        category: 'Davranışsal / İK',
+        tip: 'Empatik dinleme, anlaşılır bilgilendirme ve hasta hakları/etik çerçevesinde yaklaşımınızı örnekleyin.',
+      },
+      {
+        question: 'Klinik uygulamalarınızda hasta güvenliği, enfeksiyon kontrolü ve kayıt doğruluğunu sağlamak için hangi kontrol rutinlerini uygularsınız?',
+        category: 'Teknik / Mesleki',
+        tip: 'Sağlık Bakanlığı kalite standartları ve HBYS kayıt disiplinine referans verin.',
+      },
+    ];
+  }
+
+  if (cat.includes('finans') || cat.includes('hukuk')) {
+    return [
+      {
+        question: `${title} pozisyonunda mevzuat değişikliği veya denetim bulgusu nedeniyle acil uyarlama gerektiğinde risk değerlendirmesini nasıl yaparsınız?`,
+        category: 'Vaka & Kriz Çözümü',
+        tip: 'Yasal süreler, finansal/hukuki etki skoru ve üst yönetim için aksiyon matrisi hazırlama adımlarını detaylandırın.',
+      },
+      {
+        question: 'Ticari hız beklentisi olan satış/operasyon birimleriyle uyum/risk kısıtları arasında kaldığınızda nasıl uzlaşı sağlarsınız?',
+        category: 'Davranışsal / İK',
+        tip: 'Sadece "hayır" demek yerine riski azaltan güvenli alternatif yapı önerdiğiniz bir deneyimi anlatın.',
+      },
+      {
+        question: `${title} rolünde raporlama veya sözleşme/dosya doğruluğunu hata sıfıra yakın tutacak şekilde nasıl denetlersiniz?`,
+        category: 'Teknik / Mesleki',
+        tip: 'Çapraz kontrol (reconciliation), kontrol listeleri ve standart şablon mekanizmalarını paylaşın.',
+      },
+    ];
+  }
+
+  if (cat.includes('pazarlama') || cat.includes('tasarim') || cat.includes('yonetim')) {
+    return [
+      {
+        question: `${title} olarak hedef metriklerin (dönüşüm, kullanıcı memnuniyeti veya teslimat hızı) beklentinin altında kaldığı bir dönemde ilk hangi veriye bakarsınız?`,
+        category: 'Vaka & Kriz Çözümü',
+        tip: 'Huni/süreç analizi, A/B testi hipotezi ve kaynakları en yüksek etkili kanala kaydırma stratejinizi açıklayın.',
+      },
+      {
+        question: 'Farklı departmanların çelişen öncelikleri olduğunda yol haritasını ve beklentileri nasıl hizalarsınız?',
+        category: 'Davranışsal / İK',
+        tip: 'Ortak şirket KPI’ları ve etki-efor matrisi üzerinden şeffaf karar alma sürecinizi anlatın.',
+      },
+      {
+        question: `${title} alanında son 1 yılda iş çıktınızın kalitesini belirgin şekilde artıran bir araç veya iş akışı iyileştirmesi paylaşır mısınız?`,
+        category: 'Teknik / Mesleki',
+        tip: 'Ölçülebilir öncesi-sonrası sonuç (zaman tasarrufu, dönüşüm artışı vb.) sunmaya odaklanın.',
+      },
+    ];
+  }
+
   return [
     {
-      question: `${title} olarak kritik bir projede veya operasyonda teslimat süresi yaklaşırken teknik/operasyonel bir aksaklık yaşandığında süreci nasıl yönetirsiniz?`,
+      question: `${title} olarak teslimat veya operasyon baskısının yüksek olduğu bir anda beklenmeyen bir aksaklık yaşandığında süreci nasıl yönetirsiniz?`,
       category: 'Vaka & Kriz Çözümü',
-      tip: `Kök neden analizi, önceliklendirme matrisi ve paydaşları şeffaf bilgilendirme adımlarını net verilerle açıklayın.`
+      tip: 'Kök neden analizi, önceliklendirme ve paydaşları zamanında bilgilendirme adımlarını somut verilerle açıklayın.',
     },
     {
-      question: `Farklı departmanların çelişen beklentileri olduğunda iş önceliklerinizi ve bütçe/zaman dengesini nasıl belirlersiniz?`,
+      question: 'Ekip içinde veya farklı birimlerle görüş ayrılığı yaşandığında ortak hedefe nasıl ulaşırsınız?',
       category: 'Davranışsal / İK',
-      tip: `Şirketin ana iş hedeflerini referans alarak analitik etki-çaba analizi yaptığınızı somut bir örnekle vurgulayın.`
+      tip: 'Veriye dayalı iletişim, aktif dinleme ve yapıcı uzlaşı örneği verin.',
     },
     {
-      question: `${title} rolünde son 1-2 yıl içinde ortaya çıkan teknolojik trendleri veya mevzuat değişikliklerini iş yapış şeklinize nasıl yansıtıyorsunuz?`,
+      question: `${title} mesleğinde güncel standartları, yeni dijital araçları ve ${category || 'sektörel'} gelişmeleri günlük işinize nasıl uyarlıyorsunuz?`,
       category: 'Teknik / Mesleki',
-      tip: `Takip ettiğiniz sektörel yayınları, uyguladığınız yeni dijital araçları veya tamamladığınız somut bir iyileştirme projesini belirtin.`
-    }
+      tip: 'Uyguladığınız somut bir iyileştirme veya yeni metodoloji örneği paylaşın.',
+    },
   ];
 }
 

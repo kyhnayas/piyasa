@@ -51,6 +51,11 @@ export function Footer() {
                   Anonim Veri Paylaşımı
                 </Link>
               </li>
+              <li>
+                <Link href="/rehber" className="hover:text-white transition-colors">
+                  Kariyer & Maaş Rehberleri
+                </Link>
+              </li>
             </ul>
           </div>
 

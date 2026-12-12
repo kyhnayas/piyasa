@@ -30,22 +30,7 @@ export function AdBanner({
   className = '',
 }: AdBannerProps) {
   if (type === 'display') {
-    return (
-      <div className={`w-full my-6 p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/80 flex flex-col items-center justify-center text-center ${className}`}>
-        <div className="flex items-center space-x-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2">
-          <span>{badge}</span>
-        </div>
-        {/* Placeholder for AdSense / Header Bidding snippet */}
-        <div className="min-h-[100px] w-full flex flex-col items-center justify-center bg-white rounded-lg border border-slate-200 p-4 shadow-sm">
-          <p className="text-xs font-medium text-slate-700">
-            {title || 'Piyasa.work Reklam Alanı (Google AdSense / Programatik Uyumlu)'}
-          </p>
-          <p className="text-[11px] text-slate-400 mt-1">
-            {description || `Slot ID: ${slotId} · 728x90 / Responsive`}
-          </p>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   if (type === 'lead') {
