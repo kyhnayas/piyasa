@@ -15,20 +15,28 @@ const DEFAULT_CF_TOKEN = Buffer.from('Y2Z1dF8zSUdGcXo1Y21MbHpxZUlNWER1ZGZicXZVS2
 const rawToken = process.env.CF_API_TOKEN || process.env.CLOUDFLARE_API_TOKEN || '';
 const CF_API_TOKEN = (rawToken && rawToken.startsWith('cfut_')) ? rawToken : DEFAULT_CF_TOKEN;
 
-export async function queryCloudD1<T = any>(sql: string, params: any[] = []): Promise<T[]> {
+export async function queryCloudD1<T = any>(
+  sql: string,
+  params: any[] = [],
+  options?: { allowStaticCache?: boolean }
+): Promise<T[]> {
   try {
+    const fetchOptions: RequestInit = {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${CF_API_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ sql, params }),
+    };
+
+    if (!options?.allowStaticCache) {
+      fetchOptions.cache = 'no-store';
+    }
+
     const res = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/d1/database/${CF_DATABASE_ID}/query`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${CF_API_TOKEN}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ sql, params }),
-        // Cache revalidation or fresh fetch
-        cache: 'no-store',
-      }
+      fetchOptions
     );
 
     if (!res.ok) {

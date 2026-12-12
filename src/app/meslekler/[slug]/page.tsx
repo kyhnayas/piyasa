@@ -18,12 +18,14 @@ import {
   Layers,
   TrendingUp,
 } from 'lucide-react';
-import { getProfessionAsync, getAllProfessionsAsync } from '@/lib/professions';
+import { getProfessionAsync, getProfessionDirectoryItemsAsync } from '@/lib/professions';
 import { AdBanner } from '@/components/AdBanner';
 import { CitySalaryCalculator } from '@/components/CitySalaryCalculator';
 import { TotalCompensationWidget } from '@/components/TotalCompensationWidget';
 import { buildProfessionSchema } from '@/lib/schema';
 import { slugifyTurkish, normalizeTurkish } from '@/lib/turkish-normalize';
+
+export const revalidate = 86400;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -51,7 +53,7 @@ export default async function ProfessionDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  const allProfessions = await getAllProfessionsAsync();
+  const allProfessions = await getProfessionDirectoryItemsAsync();
 
   const { salaryStats, careerLadder, sectorSalaries, fieldExperiences, faq } = profession;
   const categorySlug = slugifyTurkish(profession.category);

@@ -1,10 +1,10 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { getAllProfessionsAsync } from '@/lib/professions';
+import { getProfessionDirectoryItemsAsync } from '@/lib/professions';
 import { ProfessionsDirectoryView } from '@/components/ProfessionsDirectoryView';
 import { buildDatasetSchema } from '@/lib/schema';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: 'Meslekler & Ücret Kütüphanesi (2026) | 486+ Meslek',
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ProfessionsDirectoryPage() {
-  const professions = await getAllProfessionsAsync();
+  const professions = await getProfessionDirectoryItemsAsync();
   const datasetSchema = buildDatasetSchema(professions.length);
 
   return (

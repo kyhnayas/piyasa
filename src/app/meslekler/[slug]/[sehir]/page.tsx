@@ -21,6 +21,8 @@ import { TotalCompensationWidget } from '@/components/TotalCompensationWidget';
 import { AdBanner } from '@/components/AdBanner';
 import { CitySelector } from '@/components/CitySelector';
 
+export const revalidate = 86400;
+
 interface PageProps {
   params: Promise<{ slug: string; sehir: string }>;
 }
@@ -276,6 +278,8 @@ export default async function CityProfessionPage({ params }: PageProps) {
                 <Link
                   key={otherCity.slug}
                   href={`/meslekler/${profession.slug}/${otherCity.slug}`}
+                  rel="nofollow"
+                  prefetch={false}
                   className="p-3.5 rounded-xl bg-slate-50 hover:bg-teal-50/70 border border-slate-200 hover:border-teal-300 transition-all text-left group"
                 >
                   <div className="flex items-center justify-between text-[11px] text-slate-500">

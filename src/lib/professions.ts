@@ -1,9 +1,39 @@
 import fs from 'fs';
 import path from 'path';
+import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import { PROFESSIONS_DATA, ProfessionData } from '@/data/mock-data';
 import { getDetailedRoleInfo } from '@/data/profession-details';
 import { queryCloudD1 } from '@/lib/cloud-d1';
 import { slugifyTurkish } from '@/lib/turkish-normalize';
+
+export interface RawProfessionRow {
+  id?: string;
+  slug: string;
+  title?: string;
+  isco_code?: string;
+  category?: string;
+  description?: string;
+  min_salary?: number;
+  median_salary?: number;
+  max_salary?: number;
+  sample_count?: number;
+  grade?: string;
+  status?: string;
+  updated_at?: string;
+  salary_year?: number;
+}
+
+export interface ProfessionDirectoryItem {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  categorySlug: string;
+  summary: string;
+  skills?: string[];
+  salaryStats: ProfessionData['salaryStats'];
+}
 
 export interface ProfessionSummary {
   id: string;
@@ -13,6 +43,131 @@ export interface ProfessionSummary {
   categorySlug: string;
   salaryStats: ProfessionData['salaryStats'];
   careerLadder: ProfessionData['careerLadder'];
+}
+
+function parseRowBaseMeta(row: RawProfessionRow) {
+  const median = Number(row.median_salary) || 75000;
+  const min = Number(row.min_salary) || Math.round(median * 0.65);
+  const max = Number(row.max_salary) || Math.round(median * 1.6);
+  const p25 = Math.round(min + (median - min) * 0.45);
+  const p75 = Math.round(median + (max - median) * 0.55);
+  const sampleCount = Number(row.sample_count) || 350;
+  const rawGrade = String(row.grade || 'Grade B').replace('Grade ', '').trim().toUpperCase();
+  const gradeLetter = (['A', 'B', 'C', 'D', 'E'].includes(rawGrade) ? rawGrade : 'B') as
+    | 'A'
+    | 'B'
+    | 'C'
+    | 'D'
+    | 'E';
+
+  const title = row.title || row.slug;
+  const category = row.category || 'Genel';
+  const description =
+    row.description ||
+    `${title} mesleği için 2026 yılı Türkiye iş piyasası ücret analizleri, kariyer basamakları ve yetkinlik rehberi.`;
+  const lastUpdated = row.updated_at ? String(row.updated_at).slice(0, 10) : '2026-09-30';
+
+  const salaryStats: ProfessionData['salaryStats'] = {
+    min,
+    p25,
+    median,
+    p75,
+    max,
+    sampleSize: sampleCount,
+    sourceGrade: gradeLetter,
+    confidenceLabel: sampleCount > 500 ? 'YÜKSEK' : 'ORTA',
+    lastUpdated,
+    salaryYear: Number(row.salary_year) || 2026,
+  };
+
+  return {
+    id: row.id || 'prof_' + row.slug,
+    slug: row.slug,
+    title,
+    category,
+    categorySlug: slugifyTurkish(category),
+    description,
+    salaryStats,
+  };
+}
+
+function buildDefaultCareerLadder(
+  min: number,
+  p25: number,
+  median: number,
+  p75: number,
+  max: number
+): ProfessionData['careerLadder'] {
+  return [
+    {
+      level: 'Junior / Başlangıç Seviyesi',
+      years: '0 - 2 Yıl',
+      medianNet: Math.round(median * 0.7),
+      range: `${Math.round(min * 0.9).toLocaleString('tr-TR')} ₺ - ${Math.round(median * 0.85).toLocaleString('tr-TR')} ₺`,
+      focus: 'Temel süreçlerin öğrenilmesi, mentor gözetiminde operasyon yürütülmesi.',
+    },
+    {
+      level: 'Mid / Orta Düzey Uzman',
+      years: '3 - 5 Yıl',
+      medianNet: median,
+      range: `${Math.round(p25).toLocaleString('tr-TR')} ₺ - ${Math.round(p75).toLocaleString('tr-TR')} ₺`,
+      focus: 'Bağımsız proje yürütme, problem çözme ve kritik iş çıktısı üretimi.',
+    },
+    {
+      level: 'Senior / Kıdemli Uzman',
+      years: '5 - 8 Yıl',
+      medianNet: Math.round(median * 1.35),
+      range: `${Math.round(median * 1.15).toLocaleString('tr-TR')} ₺ - ${Math.round(max * 0.95).toLocaleString('tr-TR')} ₺`,
+      focus: 'Mimari/stratejik kararlar alma, junior mentorluğu ve sistem optimizasyonu.',
+    },
+    {
+      level: 'Lead / Takım Lideri & Yönetici',
+      years: '8+ Yıl',
+      medianNet: Math.round(median * 1.7),
+      range: `${Math.round(median * 1.4).toLocaleString('tr-TR')} ₺ - ${Math.round(max * 1.25).toLocaleString('tr-TR')} ₺`,
+      focus: 'Bütçe, ekip ve strateji yönetimi; üst düzey paydaş ilişkileri.',
+    },
+  ];
+}
+
+export function formatRowToDirectoryItem(row: RawProfessionRow): ProfessionDirectoryItem {
+  const base = parseRowBaseMeta(row);
+  return {
+    id: base.id,
+    slug: base.slug,
+    title: base.title,
+    category: base.category,
+    categorySlug: base.categorySlug,
+    summary: base.description,
+    salaryStats: base.salaryStats,
+  };
+}
+
+export function formatRowToSummary(row: RawProfessionRow): ProfessionSummary {
+  const base = parseRowBaseMeta(row);
+  const { min, p25, median, p75, max } = base.salaryStats;
+  return {
+    id: base.id,
+    slug: base.slug,
+    title: base.title,
+    category: base.category,
+    categorySlug: base.categorySlug,
+    salaryStats: base.salaryStats,
+    careerLadder: buildDefaultCareerLadder(min, p25, median, p75, max),
+  };
+}
+
+export function toProfessionDirectoryItem(p: ProfessionData): ProfessionDirectoryItem {
+  return {
+    id: p.id,
+    slug: p.slug,
+    title: p.title,
+    category: p.category,
+    categorySlug: p.categorySlug,
+    summary: p.summary,
+    skills: p.skills,
+    salaryStats: p.salaryStats,
+  };
 }
 
 export function toProfessionSummary(p: ProfessionData): ProfessionSummary {
@@ -236,21 +391,47 @@ export function getProfessionFromD1(slug: string): ProfessionData | null {
   return staticFound || null;
 }
 
-export async function getProfessionAsync(slug: string): Promise<ProfessionData | null> {
-  try {
-    const rows = await queryCloudD1(
-      'SELECT id, slug, title, isco_code, category, description, min_salary, median_salary, max_salary, sample_count, grade, status, updated_at, salary_year FROM ec_professions WHERE slug = ?',
-      [slug]
+const getPublishedProfessionRowsCached = unstable_cache(
+  async (): Promise<RawProfessionRow[]> => {
+    const rows = await queryCloudD1<RawProfessionRow>(
+      "SELECT id, slug, title, isco_code, category, description, min_salary, median_salary, max_salary, sample_count, grade, status, updated_at, salary_year FROM ec_professions WHERE status = 'published' OR status IS NULL ORDER BY title ASC",
+      [],
+      { allowStaticCache: true }
     );
-    if (rows && rows.length > 0) {
-      return formatRowToProfession(rows[0]);
+    if (!rows || rows.length === 0) {
+      throw new Error('Empty Cloud D1 professions response');
+    }
+    return rows;
+  },
+  ['published-profession-rows-v1'],
+  { revalidate: 3600, tags: ['professions'] }
+);
+
+const getProfessionRowBySlugCached = unstable_cache(
+  async (slug: string): Promise<RawProfessionRow | null> => {
+    const rows = await queryCloudD1<RawProfessionRow>(
+      'SELECT id, slug, title, isco_code, category, description, min_salary, median_salary, max_salary, sample_count, grade, status, updated_at, salary_year FROM ec_professions WHERE slug = ?',
+      [slug],
+      { allowStaticCache: true }
+    );
+    return rows && rows.length > 0 ? rows[0] : null;
+  },
+  ['profession-row-by-slug-v1'],
+  { revalidate: 3600, tags: ['professions'] }
+);
+
+export const getProfessionAsync = cache(async (slug: string): Promise<ProfessionData | null> => {
+  try {
+    const row = await getProfessionRowBySlugCached(slug);
+    if (row) {
+      return formatRowToProfession(row);
     }
   } catch (err) {
     console.error('getProfessionAsync Cloudflare D1 error:', err);
   }
 
   return getProfessionFromD1(slug);
-}
+});
 
 export function getAllProfessions(): ProfessionData[] {
   try {
@@ -296,11 +477,65 @@ export function getAllProfessions(): ProfessionData[] {
   return PROFESSIONS_DATA;
 }
 
-export async function getAllProfessionsAsync(): Promise<ProfessionData[]> {
+export const getProfessionDirectoryItemsAsync = cache(
+  async (): Promise<ProfessionDirectoryItem[]> => {
+    try {
+      const rows = await getPublishedProfessionRowsCached();
+      if (rows && rows.length > 0) {
+        return rows.map(formatRowToDirectoryItem);
+      }
+    } catch (err) {
+      console.error('getProfessionDirectoryItemsAsync Cloudflare D1 error:', err);
+    }
+
+    return getAllProfessions().map(toProfessionDirectoryItem);
+  }
+);
+
+export const getProfessionSummariesAsync = cache(async (): Promise<ProfessionSummary[]> => {
   try {
-    const rows = await queryCloudD1(
-      "SELECT id, slug, title, isco_code, category, description, min_salary, median_salary, max_salary, sample_count, grade, status, updated_at, salary_year FROM ec_professions WHERE status = 'published' OR status IS NULL ORDER BY title ASC"
-    );
+    const rows = await getPublishedProfessionRowsCached();
+    if (rows && rows.length > 0) {
+      return rows.map(formatRowToSummary);
+    }
+  } catch (err) {
+    console.error('getProfessionSummariesAsync Cloudflare D1 error:', err);
+  }
+
+  return getAllProfessions().map(toProfessionSummary);
+});
+
+export const getProfessionCountAsync = cache(async (): Promise<number> => {
+  try {
+    const rows = await getPublishedProfessionRowsCached();
+    if (rows && rows.length > 0) {
+      return rows.length;
+    }
+  } catch (err) {
+    console.error('getProfessionCountAsync Cloudflare D1 error:', err);
+  }
+
+  return getAllProfessions().length;
+});
+
+export const getProfessionSlugsForSitemapAsync = cache(
+  async (): Promise<Array<{ slug: string; updated_at?: string }>> => {
+    try {
+      const rows = await getPublishedProfessionRowsCached();
+      if (rows && rows.length > 0) {
+        return rows.map((r) => ({ slug: r.slug, updated_at: r.updated_at }));
+      }
+    } catch (err) {
+      console.error('getProfessionSlugsForSitemapAsync Cloudflare D1 error:', err);
+    }
+
+    return [];
+  }
+);
+
+export const getAllProfessionsAsync = cache(async (): Promise<ProfessionData[]> => {
+  try {
+    const rows = await getPublishedProfessionRowsCached();
     if (rows && rows.length > 0) {
       return rows.map(formatRowToProfession);
     }
@@ -309,4 +544,4 @@ export async function getAllProfessionsAsync(): Promise<ProfessionData[]> {
   }
 
   return getAllProfessions();
-}
+});

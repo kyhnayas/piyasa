@@ -4,6 +4,7 @@ import { queryCloudD1 } from '@/lib/cloud-d1';
 import { ensureProfessionSchemaColumns } from '@/lib/d1-migrations';
 import { sendEmail, generateMajorPublishedEmailHtml } from '@/lib/mailer';
 import { getDetailedRoleInfo } from '@/data/profession-details';
+import { revalidateProfessionsCache } from '@/lib/cache-revalidate';
 
 export interface SparkAutomationResult {
   success: boolean;
@@ -387,6 +388,10 @@ export async function runSparkDailyAutomation(options?: { forceMajorSlug?: strin
     if (deptJobsCreated.length > 0) {
       await notifyDepartmentSubscribers(dept.slug, dept.name, dept.faculty, deptJobsCreated, reason);
     }
+  }
+
+  if (createdProfessions.length > 0) {
+    revalidateProfessionsCache();
   }
 
   return {

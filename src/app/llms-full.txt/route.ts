@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getAllProfessionsAsync } from '@/lib/professions';
+import { getProfessionDirectoryItemsAsync } from '@/lib/professions';
 import { TURKEY_81_CITIES } from '@/data/turkey-cities';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export async function GET() {
-  const professions = await getAllProfessionsAsync();
+  const professions = await getProfessionDirectoryItemsAsync();
 
   const majorCities = ['istanbul', 'ankara', 'izmir', 'kocaeli', 'bursa', 'antalya', 'eskisehir', 'adana']
     .map((slug) => TURKEY_81_CITIES.find((c) => c.slug === slug))

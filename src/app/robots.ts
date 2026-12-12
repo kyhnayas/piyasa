@@ -1,7 +1,15 @@
 import { MetadataRoute } from 'next';
 
 export default function robots(): MetadataRoute.Robots {
-  const disallowed = ['/admin', '/api/', '/_emdash/'];
+  const disallowed = [
+    '/admin',
+    '/api/',
+    '/_emdash/',
+    '/meslekler?*',
+    '/maas-hesapla?*',
+    '/maas-bildir?*',
+    '/maas-karsilastir?*',
+  ];
 
   return {
     rules: [

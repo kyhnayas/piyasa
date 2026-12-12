@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { filterOutliersIQR, calculatePercentiles } from '@/lib/salary-engine';
 import { queryCloudD1 } from '@/lib/cloud-d1';
+import { revalidateProfessionsCache } from '@/lib/cache-revalidate';
 import { z } from 'zod';
 
 const SALT = 'PIYASA_KVKK_COMPLIANT_HASH_SALT_2026';
@@ -244,6 +245,8 @@ export async function POST(req: Request) {
     );
 
     const updatedProf = updatedProfRows[0];
+
+    revalidateProfessionsCache(professionSlug);
 
     // 7. Set 7-day Cookie Lock
     const response = NextResponse.json({

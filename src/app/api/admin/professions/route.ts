@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifyAdminToken } from '@/lib/admin-auth';
 import { queryCloudD1, executeCloudD1 } from '@/lib/cloud-d1';
+import { revalidateProfessionsCache } from '@/lib/cache-revalidate';
 import { z } from 'zod';
 
 const professionSchema = z.object({
@@ -110,6 +111,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Cloudflare D1 veritabanına kayıt başarısız.' }, { status: 500 });
     }
 
+    revalidateProfessionsCache(slug);
+
     return NextResponse.json({
       success: true,
       message: `'${title}' başarıyla kaydedildi ve canlı yayına alındı.`,
@@ -141,6 +144,8 @@ export async function DELETE(req: NextRequest) {
     if (!success) {
       return NextResponse.json({ success: false, error: 'Silme işlemi başarısız' }, { status: 500 });
     }
+
+    revalidateProfessionsCache(slug);
 
     return NextResponse.json({ success: true, message: `'${slug}' başarıyla silindi.` });
   } catch (err: any) {

@@ -1,9 +1,9 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { getAllProfessionsAsync, toProfessionSummary } from '@/lib/professions';
+import { getProfessionSummariesAsync } from '@/lib/professions';
 import { SalarySubmitClient } from '@/components/SalarySubmitClient';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: 'Anonim Maaş Bildir (2026) | Piyasa.work',
@@ -15,8 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SubmitSalaryPage() {
-  const professions = await getAllProfessionsAsync();
-  const summaries = professions.map(toProfessionSummary);
+  const summaries = await getProfessionSummariesAsync();
 
   return (
     <Suspense

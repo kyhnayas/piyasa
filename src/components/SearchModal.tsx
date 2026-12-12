@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Search, X, Briefcase, Building2, Award, ArrowRight } from 'lucide-react';
-import { PROFESSIONS_DATA, ProfessionData } from '@/data/mock-data';
+import { PROFESSIONS_DATA } from '@/data/mock-data';
+import type { ProfessionDirectoryItem } from '@/lib/professions';
 import { normalizeTurkish } from '@/lib/turkish-normalize';
 
 interface SearchModalProps {
@@ -11,22 +12,32 @@ interface SearchModalProps {
   onClose: () => void;
 }
 
+let cachedSearchProfessions: ProfessionDirectoryItem[] | null = null;
+
 export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const [query, setQuery] = useState('');
-  const [professions, setProfessions] = useState<ProfessionData[]>(PROFESSIONS_DATA);
+  const [professions, setProfessions] = useState<ProfessionDirectoryItem[]>(
+    () => cachedSearchProfessions || PROFESSIONS_DATA
+  );
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Fetch dynamic professions list from API so newly added Spark jobs are searchable
+  // Lazy-fetch lightweight professions summary list only when modal is opened
   useEffect(() => {
+    if (!isOpen || cachedSearchProfessions) return;
+    let cancelled = false;
     fetch('/api/professions')
       .then(res => res.json())
       .then(json => {
-        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+        if (!cancelled && json.success && Array.isArray(json.data) && json.data.length > 0) {
+          cachedSearchProfessions = json.data;
           setProfessions(json.data);
         }
       })
       .catch(err => console.error('SearchModal fetch error:', err));
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {

@@ -1,16 +1,23 @@
 import { NextResponse } from 'next/server';
-import { getAllProfessionsAsync } from '@/lib/professions';
+import { getProfessionDirectoryItemsAsync } from '@/lib/professions';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export async function GET() {
   try {
-    const professions = await getAllProfessionsAsync();
-    return NextResponse.json({
-      success: true,
-      total: professions.length,
-      data: professions,
-    });
+    const professions = await getProfessionDirectoryItemsAsync();
+    return NextResponse.json(
+      {
+        success: true,
+        total: professions.length,
+        data: professions,
+      },
+      {
+        headers: {
+          'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+        },
+      }
+    );
   } catch (err: any) {
     console.error('Error fetching professions in /api/professions:', err.message);
     const { PROFESSIONS_DATA } = await import('@/data/mock-data');

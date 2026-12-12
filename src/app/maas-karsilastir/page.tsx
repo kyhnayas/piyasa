@@ -1,9 +1,9 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { getAllProfessionsAsync, toProfessionSummary } from '@/lib/professions';
+import { getProfessionSummariesAsync } from '@/lib/professions';
 import { SalaryCompareClient } from '@/components/SalaryCompareClient';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: 'Maaş & Meslek Karşılaştırma (2026) | 486+ Meslek ve 81 İl',
@@ -15,8 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SalaryComparePage() {
-  const professions = await getAllProfessionsAsync();
-  const summaries = professions.map(toProfessionSummary);
+  const summaries = await getProfessionSummariesAsync();
 
   return <SalaryCompareClient professions={summaries} />;
 }

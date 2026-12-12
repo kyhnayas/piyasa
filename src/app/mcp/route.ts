@@ -9,6 +9,7 @@ import { getDetailedRoleInfo } from '@/data/profession-details';
 import { ensureProfessionSchemaColumns } from '@/lib/d1-migrations';
 import { verifyMcpAuth } from '@/lib/mcp-auth';
 import { slugifyTurkish } from '@/lib/turkish-normalize';
+import { revalidateProfessionsCache } from '@/lib/cache-revalidate';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -798,6 +799,8 @@ export async function POST(req: NextRequest) {
             break;
           }
 
+          revalidateProfessionsCache(slug);
+
           const updatedRows = await queryCloudD1<{
             slug: string;
             title: string;
@@ -902,7 +905,7 @@ export async function POST(req: NextRequest) {
             : Math.round(medianSalary * 1.55);
           const sampleCount = parsed.data.sampleCount || 320;
 
-          await executeCloudD1(
+          const addOk = await executeCloudD1(
             `INSERT INTO ec_professions (
               id, slug, title, isco_code, category, description,
               min_salary, median_salary, max_salary, sample_count, grade, status,
@@ -933,6 +936,10 @@ export async function POST(req: NextRequest) {
               salaryYear,
             ]
           );
+
+          if (addOk) {
+            revalidateProfessionsCache(slug);
+          }
 
           resultText = JSON.stringify(
             {

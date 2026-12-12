@@ -17,14 +17,14 @@ import {
 import {
   MARKET_TRENDS,
   LATEST_DATA_UPDATES,
-  ProfessionData,
 } from '@/data/mock-data';
+import type { ProfessionDirectoryItem } from '@/lib/professions';
 import type { SectorOption } from '@/lib/sectors';
 import { SearchModal } from '@/components/SearchModal';
 
 interface HomePageClientProps {
   totalProfessions: number;
-  featuredProfessions: ProfessionData[];
+  featuredProfessions: ProfessionDirectoryItem[];
   topSectors: SectorOption[];
 }
 
@@ -440,7 +440,9 @@ export function HomePageClient({
         </div>
       </section>
 
-      <SearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+      {isSearchOpen && (
+        <SearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+      )}
     </div>
   );
 }

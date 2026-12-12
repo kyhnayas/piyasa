@@ -12,14 +12,14 @@ import {
   Filter,
   Building2,
 } from 'lucide-react';
-import type { ProfessionData } from '@/data/mock-data';
+import type { ProfessionDirectoryItem } from '@/lib/professions';
 import { AdBanner } from '@/components/AdBanner';
 import { normalizeTurkish, slugifyTurkish } from '@/lib/turkish-normalize';
 import { extractDynamicSectors } from '@/lib/sectors';
 import { SearchableCombobox, ComboboxOption } from '@/components/SearchableCombobox';
 
 interface Props {
-  initialProfessions: ProfessionData[];
+  initialProfessions: ProfessionDirectoryItem[];
 }
 
 const LEGACY_SECTOR_KEYWORDS: Record<string, string[]> = {
@@ -37,7 +37,7 @@ export function ProfessionsDirectoryView({ initialProfessions }: Props) {
   const initialQ = searchParams.get('q') || '';
   const initialSectorParam = searchParams.get('sektor') || 'ALL';
 
-  const [professions] = useState<ProfessionData[]>(initialProfessions);
+  const [professions] = useState<ProfessionDirectoryItem[]>(initialProfessions);
   const [search, setSearch] = useState(initialQ);
   const [selectedSector, setSelectedSector] = useState('ALL');
 

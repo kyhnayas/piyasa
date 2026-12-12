@@ -2,10 +2,10 @@ import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { ShieldCheck, BarChart2, FileText, ArrowRight } from 'lucide-react';
-import { getAllProfessionsAsync } from '@/lib/professions';
+import { getProfessionCountAsync } from '@/lib/professions';
 import { buildDatasetSchema } from '@/lib/schema';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: 'Veri Metodolojisi ve Güvenlik İlkeleri (2026) | Piyasa.work',
@@ -17,8 +17,8 @@ export const metadata: Metadata = {
 };
 
 export default async function MethodologyPage() {
-  const professions = await getAllProfessionsAsync();
-  const datasetSchema = buildDatasetSchema(professions.length);
+  const professionCount = await getProfessionCountAsync();
+  const datasetSchema = buildDatasetSchema(professionCount);
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
@@ -29,7 +29,7 @@ export default async function MethodologyPage() {
 
       <div className="border-b border-slate-200 pb-6">
         <div className="text-xs font-bold uppercase tracking-wider text-teal-700">
-          Şeffaflık & Standartlar · {professions.length}+ Meslek Veri Seti
+          Şeffaflık & Standartlar · {professionCount}+ Meslek Veri Seti
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-1">
           Veri Metodolojisi ve Güvenlik İlkeleri
@@ -137,7 +137,7 @@ export default async function MethodologyPage() {
           href="/meslekler"
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 font-semibold hover:bg-teal-100 transition-colors"
         >
-          <span>Tüm {professions.length} Mesleği İncele</span>
+          <span>Tüm {professionCount} Mesleği İncele</span>
         </Link>
       </div>
 

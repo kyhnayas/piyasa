@@ -1,10 +1,12 @@
 import { MetadataRoute } from 'next';
 import fs from 'fs';
 import path from 'path';
-import { getAllProfessions } from '@/lib/professions';
+import { getAllProfessions, getProfessionSlugsForSitemapAsync } from '@/lib/professions';
 import { queryCloudD1 } from '@/lib/cloud-d1';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
+
+const STATIC_LAST_MODIFIED = new Date('2026-12-02T00:00:00.000Z');
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://piyasa.work';
@@ -15,73 +17,73 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${baseUrl}/`,
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'daily',
       priority: 1.0,
     },
     {
       url: `${baseUrl}/meslekler`,
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'daily',
       priority: 0.95,
     },
     {
       url: `${baseUrl}/hangi-bolum-ne-is-yapar`,
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'weekly',
       priority: 0.9,
     },
     {
       url: `${baseUrl}/maas-hesapla`,
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'weekly',
       priority: 0.85,
     },
     {
       url: `${baseUrl}/maas-karsilastir`,
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'weekly',
       priority: 0.85,
     },
     {
       url: `${baseUrl}/maas-bildir`,
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'weekly',
       priority: 0.8,
     },
     {
       url: `${baseUrl}/veri-metodolojisi`,
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.7,
     },
     {
       url: `${baseUrl}/hakkimizda`,
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.7,
     },
     {
       url: `${baseUrl}/iletisim`,
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.5,
     },
     {
       url: `${baseUrl}/kvkk`,
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.4,
     },
     {
       url: `${baseUrl}/gizlilik-politikasi`,
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.4,
     },
     {
       url: `${baseUrl}/kullanim-sartlari`,
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.4,
     },
@@ -90,7 +92,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (hasEmdash) {
     staticRoutes.push({
       url: `${baseUrl}/rehber`,
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'daily',
       priority: 0.85,
     });
@@ -104,15 +106,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     let postSlugs: { slug: string; updated_at?: string }[] = [];
 
     try {
-      const cloudProfs = await queryCloudD1<{ slug: string; updated_at?: string }>(
-        "SELECT slug, updated_at FROM ec_professions WHERE status = 'published' OR status IS NULL ORDER BY slug ASC"
-      );
+      const cloudProfs = await getProfessionSlugsForSitemapAsync();
       if (cloudProfs && cloudProfs.length > 0) {
-        profSlugs = cloudProfs;
+        profSlugs = [...cloudProfs].sort((a, b) => a.slug.localeCompare(b.slug));
       }
       if (hasEmdash) {
         const cloudPosts = await queryCloudD1<{ slug: string; updated_at?: string }>(
-          "SELECT slug, updated_at FROM ec_posts WHERE status = 'published'"
+          "SELECT slug, updated_at FROM ec_posts WHERE status = 'published'",
+          [],
+          { allowStaticCache: true }
         );
         if (cloudPosts && cloudPosts.length > 0) {
           postSlugs = cloudPosts;

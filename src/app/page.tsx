@@ -1,10 +1,10 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { getAllProfessionsAsync } from '@/lib/professions';
+import { getProfessionDirectoryItemsAsync } from '@/lib/professions';
 import { extractDynamicSectors } from '@/lib/sectors';
 import { HomePageClient } from '@/components/HomePageClient';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: 'Piyasa | Türkiye İş Piyasasını Verilerle Keşfet (2026)',
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const professions = await getAllProfessionsAsync();
+  const professions = await getProfessionDirectoryItemsAsync();
   const topSectors = extractDynamicSectors(professions).slice(0, 8);
 
   // Örneklem sayısı yüksek veya öne çıkan 8 mesleği seç

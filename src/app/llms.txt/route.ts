@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getAllProfessionsAsync } from '@/lib/professions';
+import { getProfessionDirectoryItemsAsync } from '@/lib/professions';
 import { extractDynamicSectors } from '@/lib/sectors';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export async function GET() {
-  const professions = await getAllProfessionsAsync();
+  const professions = await getProfessionDirectoryItemsAsync();
   const sectors = extractDynamicSectors(professions);
 
   const topProfessions = [...professions]

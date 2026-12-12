@@ -10,9 +10,9 @@ import {
   ArrowLeft,
   ArrowRight,
 } from 'lucide-react';
-import { getAllProfessionsAsync } from '@/lib/professions';
+import { getProfessionCountAsync } from '@/lib/professions';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: 'Hakkımızda | Piyasa.work — Türkiye İş Piyasası Açık Veri Platformu',
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HakkimizdaPage() {
-  const professions = await getAllProfessionsAsync();
+  const professionCount = await getProfessionCountAsync();
 
   const aboutSchema = {
     '@context': 'https://schema.org',
@@ -74,7 +74,7 @@ export default async function HakkimizdaPage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
             <div className="text-2xl font-extrabold text-slate-900 tabular-nums">
-              {professions.length}+
+              {professionCount}+
             </div>
             <div className="text-xs font-semibold text-slate-600 mt-0.5">
               Yayınlanmış Meslek Analizi
