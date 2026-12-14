@@ -15,7 +15,7 @@ import { getProfessionCountAsync } from '@/lib/professions';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Hakkımızda | Piyasa.work — Türkiye İş Piyasası Açık Veri Platformu',
+  title: 'Hakkımızda — Türkiye İş Piyasası Açık Veri Platformu',
   description:
     'Piyasa.work hakkında: Misyonumuz, bağımsız ücret araştırma standartlarımız, Tukey IQR veri doğrulama yaklaşımımız ve editoryal bağımsızlık ilkelerimiz.',
   alternates: {

@@ -8,7 +8,7 @@ import { buildDatasetSchema } from '@/lib/schema';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Veri Metodolojisi ve Güvenlik İlkeleri (2026) | Piyasa.work',
+  title: 'Veri Metodolojisi ve Güvenlik İlkeleri (2026)',
   description:
     'Piyasa.work istatistik metodolojisi: Tukey IQR aykırı değer filtresi, A-F kaynak güven skalası, TÜİK bölgesel ücret endeksi ve 2026 Türkiye net maaş veri seti.',
   alternates: {

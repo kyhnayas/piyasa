@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ShieldCheck, Lock, FileText, ArrowLeft } from 'lucide-react';
 
 export const metadata = {
-  title: 'KVKK Aydınlatma Metni | Piyasa.work',
+  title: 'KVKK Aydınlatma Metni',
   description: '6698 sayılı Kişisel Verilerin Korunması Kanunu uyarınca Piyasa.work veri işleme ve anonimleştirme politikası.',
   alternates: {
     canonical: 'https://piyasa.work/kvkk',

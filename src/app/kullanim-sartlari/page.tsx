@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Scale, AlertTriangle, CheckCircle, ArrowLeft } from 'lucide-react';
 
 export const metadata = {
-  title: 'Kullanım Şartları ve Yasal Uyarı | Piyasa.work',
+  title: 'Kullanım Şartları ve Yasal Uyarı',
   description: 'Piyasa.work platformunun kullanım kuralları, veri doğruluğu feragati ve yasal sorumluluk sınırları.',
   alternates: {
     canonical: 'https://piyasa.work/kullanim-sartlari',

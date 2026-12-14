@@ -13,6 +13,13 @@ interface Props {
 
 const round500 = (val: number) => Math.max(22104, Math.round(val / 500) * 500);
 
+const CAREER_LADDER_LEVELS = [
+  { level: 'Junior / Başlangıç Seviyesi', ratio: 0.7 },
+  { level: 'Mid / Orta Düzey Uzman', ratio: 1.0 },
+  { level: 'Senior / Kıdemli Uzman', ratio: 1.35 },
+  { level: 'Lead / Takım Lideri & Yönetici', ratio: 1.7 },
+] as const;
+
 export function SalaryCompareClient({ professions }: Props) {
   const defaultP1 =
     professions.find((p) => p.slug === 'yazilim-muhendisi') || professions[0];
@@ -214,14 +221,17 @@ export function SalaryCompareClient({ professions }: Props) {
               {city1?.name} Kariyer Basamağı Ücretleri:
             </div>
             <div className="space-y-1.5 text-xs">
-              {p1.careerLadder.slice(0, 4).map((lvl, idx) => (
+              {CAREER_LADDER_LEVELS.map((lvl, idx) => (
                 <div
                   key={idx}
                   className="flex justify-between p-2 rounded bg-slate-50 border border-slate-100"
                 >
                   <span className="text-slate-700">{lvl.level}</span>
                   <span className="font-bold text-slate-900 tabular-nums">
-                    {round500(lvl.medianNet * m1).toLocaleString('tr-TR')} ₺
+                    {round500(
+                      Math.round((p1?.salaryStats?.median || 75000) * lvl.ratio) * m1
+                    ).toLocaleString('tr-TR')}{' '}
+                    ₺
                   </span>
                 </div>
               ))}
@@ -268,14 +278,17 @@ export function SalaryCompareClient({ professions }: Props) {
               {city2?.name} Kariyer Basamağı Ücretleri:
             </div>
             <div className="space-y-1.5 text-xs">
-              {p2.careerLadder.slice(0, 4).map((lvl, idx) => (
+              {CAREER_LADDER_LEVELS.map((lvl, idx) => (
                 <div
                   key={idx}
                   className="flex justify-between p-2 rounded bg-slate-50 border border-slate-100"
                 >
                   <span className="text-slate-700">{lvl.level}</span>
                   <span className="font-bold text-slate-900 tabular-nums">
-                    {round500(lvl.medianNet * m2).toLocaleString('tr-TR')} ₺
+                    {round500(
+                      Math.round((p2?.salaryStats?.median || 75000) * lvl.ratio) * m2
+                    ).toLocaleString('tr-TR')}{' '}
+                    ₺
                   </span>
                 </div>
               ))}

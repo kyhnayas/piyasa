@@ -5,14 +5,14 @@ import { BookOpen, Clock, ArrowRight, ShieldCheck, Calendar, Tag } from 'lucide-
 import { EDITORIAL_GUIDES, GUIDE_CATEGORIES } from '@/data/editorial-guides';
 
 export const metadata: Metadata = {
-  title: 'Kariyer ve Maaş Rehberleri (2026) | Piyasa.work',
+  title: 'Kariyer ve Maaş Rehberleri (2026)',
   description:
     '2026 Türkiye brüt-net maaş hesaplama, vergi dilimleri, sektör maaş raporları, mülakat ücret pazarlığı, kıdem tazminatı ve uzaktan çalışma rehberleri.',
   alternates: {
     canonical: 'https://piyasa.work/rehber',
   },
   openGraph: {
-    title: 'Kariyer ve Maaş Rehberleri (2026) | Piyasa.work',
+    title: 'Kariyer ve Maaş Rehberleri (2026) | Piyasa',
     description:
       'Türkiye iş piyasası verileri, bordro vergi dilimleri, kıdem-ihbar mevzuatı ve kariyer stratejileri üzerine kapsamlı araştırma rehberleri.',
     url: 'https://piyasa.work/rehber',

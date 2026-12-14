@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'İletişim | Piyasa.work',
+  title: 'İletişim',
   description:
     'Piyasa.work resmi iletişim kanalları: Veri düzeltme talepleri, KVKK başvuruları, akademik ve basın iş birlikleri.',
   alternates: {

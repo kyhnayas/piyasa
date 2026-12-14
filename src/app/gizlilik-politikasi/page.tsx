@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Shield, Cookie, EyeOff, ArrowLeft } from 'lucide-react';
 
 export const metadata = {
-  title: 'Gizlilik ve Çerez Politikası | Piyasa.work',
+  title: 'Gizlilik ve Çerez Politikası',
   description: 'Piyasa.work ziyaretçilerinin gizlilik hakları, çerez kullanımı ve veri güvenliği standartları.',
   alternates: {
     canonical: 'https://piyasa.work/gizlilik-politikasi',

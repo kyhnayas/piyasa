@@ -63,13 +63,23 @@ export interface ProfessionDirectoryItem {
 }
 
 export interface ProfessionSummary {
-  id: string;
   slug: string;
   title: string;
   category: string;
-  categorySlug: string;
-  salaryStats: ProfessionData['salaryStats'];
-  careerLadder: ProfessionData['careerLadder'];
+  salaryStats: {
+    p25: number;
+    median: number;
+    p75: number;
+    sampleSize: number;
+    sourceGrade: 'A' | 'B' | 'C' | 'D' | 'E';
+    lastUpdated: string;
+  };
+}
+
+export interface ProfessionOptionItem {
+  slug: string;
+  title: string;
+  category: string;
 }
 
 function parseRowBaseMeta(row: RawProfessionRow) {
@@ -172,15 +182,27 @@ export function formatRowToDirectoryItem(row: RawProfessionRow): ProfessionDirec
 
 export function formatRowToSummary(row: RawProfessionRow): ProfessionSummary {
   const base = parseRowBaseMeta(row);
-  const { min, p25, median, p75, max } = base.salaryStats;
+  const { p25, median, p75, sampleSize, sourceGrade, lastUpdated } = base.salaryStats;
   return {
-    id: base.id,
     slug: base.slug,
     title: base.title,
     category: base.category,
-    categorySlug: base.categorySlug,
-    salaryStats: base.salaryStats,
-    careerLadder: buildDefaultCareerLadder(min, p25, median, p75, max),
+    salaryStats: {
+      p25,
+      median,
+      p75,
+      sampleSize,
+      sourceGrade,
+      lastUpdated,
+    },
+  };
+}
+
+export function formatRowToOptionItem(row: RawProfessionRow): ProfessionOptionItem {
+  return {
+    slug: row.slug,
+    title: row.title || row.slug,
+    category: row.category || 'Genel',
   };
 }
 
@@ -198,14 +220,27 @@ export function toProfessionDirectoryItem(p: ProfessionData): ProfessionDirector
 }
 
 export function toProfessionSummary(p: ProfessionData): ProfessionSummary {
+  const { p25, median, p75, sampleSize, sourceGrade, lastUpdated } = p.salaryStats;
   return {
-    id: p.id,
     slug: p.slug,
     title: p.title,
     category: p.category,
-    categorySlug: p.categorySlug,
-    salaryStats: p.salaryStats,
-    careerLadder: p.careerLadder,
+    salaryStats: {
+      p25,
+      median,
+      p75,
+      sampleSize,
+      sourceGrade,
+      lastUpdated,
+    },
+  };
+}
+
+export function toProfessionOptionItem(p: ProfessionData): ProfessionOptionItem {
+  return {
+    slug: p.slug,
+    title: p.title,
+    category: p.category,
   };
 }
 
@@ -554,6 +589,19 @@ export const getProfessionSummariesAsync = cache(async (): Promise<ProfessionSum
   }
 
   return getAllProfessions().map(toProfessionSummary);
+});
+
+export const getProfessionOptionsAsync = cache(async (): Promise<ProfessionOptionItem[]> => {
+  try {
+    const rows = await getPublishedProfessionRowsCached();
+    if (rows && rows.length > 0) {
+      return rows.map(formatRowToOptionItem);
+    }
+  } catch (err) {
+    console.error('getProfessionOptionsAsync Cloudflare D1 error:', err);
+  }
+
+  return getAllProfessions().map(toProfessionOptionItem);
 });
 
 export const getProfessionCountAsync = cache(async (): Promise<number> => {

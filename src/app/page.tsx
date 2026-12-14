@@ -7,7 +7,9 @@ import { HomePageClient } from '@/components/HomePageClient';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Piyasa | Türkiye İş Piyasasını Verilerle Keşfet (2026)',
+  title: {
+    absolute: 'Piyasa | Türkiye İş Piyasasını Verilerle Keşfet (2026)',
+  },
   description:
     '486+ meslek ve 81 il için 2026 yılı güncel net maaş dağılımları, kariyer basamakları ve TÜİK bölgesel ücret endeksleri. Türkiye iş piyasasının açık veri platformu.',
   alternates: {

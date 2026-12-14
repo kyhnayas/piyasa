@@ -11,13 +11,13 @@ import {
   MapPin,
   Building2,
 } from 'lucide-react';
-import type { ProfessionSummary } from '@/lib/professions';
+import type { ProfessionOptionItem } from '@/lib/professions';
 import { getGroupedCityOptions } from '@/data/turkey-cities';
 import { extractDynamicSectors } from '@/lib/sectors';
 import { SearchableCombobox, ComboboxOption } from '@/components/SearchableCombobox';
 
 interface Props {
-  professions: ProfessionSummary[];
+  professions: ProfessionOptionItem[];
 }
 
 export function SalarySubmitClient({ professions }: Props) {

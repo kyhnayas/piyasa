@@ -28,11 +28,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params;
   const guide = getEditorialGuideBySlug(slug);
   if (!guide) {
-    return { title: 'Rehber Bulunamadı | Piyasa' };
+    return { title: 'Rehber Bulunamadı' };
   }
 
   return {
-    title: `${guide.title} | Piyasa Rehber`,
+    title: guide.title,
     description: guide.metaDescription,
     alternates: {
       canonical: `https://piyasa.work/rehber/${guide.slug}`,

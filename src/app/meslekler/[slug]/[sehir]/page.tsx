@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const city = getCityBySlug(sehir);
 
   if (!profession || !city) {
-    return { title: 'Sayfa Bulunamadı | Piyasa' };
+    return { title: 'Sayfa Bulunamadı' };
   }
 
   const cityMedian = Math.round(profession.salaryStats.median * city.multiplier);

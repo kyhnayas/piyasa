@@ -7,7 +7,7 @@ import { buildDatasetSchema } from '@/lib/schema';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Meslekler & Ücret Kütüphanesi (2026) | 486+ Meslek',
+  title: 'Meslekler & Ücret Kütüphanesi (2026) — 486+ Meslek',
   description:
     'Türkiye iş piyasasındaki 486+ meslek grubu ve 50+ aktif sektör için 2026 yılı güncel P25, medyan ve P75 net maaş verileri, İŞKUR/ISCO kodları ve kariyer basamakları.',
   alternates: {

@@ -34,7 +34,7 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const profession = await getProfessionAsync(slug);
-  if (!profession) return { title: 'Meslek Bulunamadı | Piyasa' };
+  if (!profession) return { title: 'Meslek Bulunamadı' };
 
   return {
     title: `${profession.title} Maaşları ve Kariyer Rehberi (2026)`,

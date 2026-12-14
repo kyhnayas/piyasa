@@ -1,0 +1,169 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Piyasa.work//SEO & AdSense Takip Takvimi//TR
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Piyasa.work SEO & AdSense Planlama
+X-WR-TIMEZONE:Europe/Istanbul
+BEGIN:VEVENT
+UID:piyasa-faz0-20261214@piyasa.work
+DTSTAMP:20261214T080000Z
+DTSTART:20261214T110000Z
+DTEND:20261214T113000Z
+SUMMARY:Piyasa.work [Faz 0]: Deploy Sonrasi Ilk GSC Kontrolu
+DESCRIPTION:Yapilacaklar:\n1) Yeni deploy canliya gectikten sonra Search Co
+ nsole URL Denetimi aracinda 4-5 oncelikli URL icin (https://piyasa.work/ma
+ as-hesapla, /maas-karsilastir, /hakkimizda, /rehber) tek seferlik "Dizine 
+ eklenmesini iste" tetikle.\n2) Bu tarihten itibaren 2-3 hafta boyunca URL 
+ yapisi, sitemap.xml veya noindex/canonical kurallarina DOKUNMA.\nNot: Sehi
+ r alt sayfalari zaten noindex+canonical ile temizleniyor.
+URL:https://search.google.com/search-console
+STATUS:CONFIRMED
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Yarin: Piyasa.work [Faz 0]: Deploy Sonrasi Ilk GSC Kontrolu
+TRIGGER:-P1D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:1 Saat Kaldi: Piyasa.work [Faz 0]: Deploy Sonrasi Ilk GSC Kontr
+ olu
+TRIGGER:-PT1H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:piyasa-hafta1-20261221@piyasa.work
+DTSTAMP:20261214T080000Z
+DTSTART:20261221T070000Z
+DTEND:20261221T073000Z
+SUMMARY:Piyasa.work [1. Hafta]: GSC Sehir Sayfalari ve Rehber Indeks Kontro
+ lu
+DESCRIPTION:Haftalik SEO Kontrol Listesi:\n1) GSC > Sayfalar > "Tarandi - s
+ u anda dizine eklenmis degil" (255 URL) sayisi dusuyor mu?\n2) 192 eski se
+ hir sayfasinin "noindex etiketi tarafindan haric birakildi" / "Uygun stand
+ art etiketli alternatif sayfa" durumuna gecip gecmedigini kontrol et.\n3) 
+ 4 yeni /rehber/ yazisinin indekslenip indekslenmedigini kontrol et.\n4) Ad
+ Sense icin HENUZ basvuru yapma; indeksi takip et.
+URL:https://search.google.com/search-console
+STATUS:CONFIRMED
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Yarin: Piyasa.work [1. Hafta]: GSC Sehir Sayfalari ve Rehber In
+ deks Kontrolu
+TRIGGER:-P1D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:1 Saat Kaldi: Piyasa.work [1. Hafta]: GSC Sehir Sayfalari ve Re
+ hber Indeks Kontrolu
+TRIGGER:-PT1H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:piyasa-hafta2-20261228@piyasa.work
+DTSTAMP:20261214T080000Z
+DTSTART:20261228T070000Z
+DTEND:20261228T073000Z
+SUMMARY:Piyasa.work [2. Hafta]: Indeks Artisi ve Bing/IndexNow Kontrolu
+DESCRIPTION:2. Hafta Teknik Kontrol:\n1) GSC dizine eklenen toplam sayfa gr
+ afiginde artisi kontrol et.\n2) /maas-hesapla, /maas-karsilastir, /hakkimi
+ zda, /veri-metodolojisi ve /rehber sayfalarinin durumunu dogrula.\n3) Bing
+  Webmaster Tools > URL Inspection ve IndexNow bildirimlerinin durumunu kon
+ trol et.\n4) Istenirse 1-2 yeni bilgilendirici /rehber/ yazisi eklenebilir
+  (teknik yapiya dokunmadan).
+URL:https://search.google.com/search-console
+STATUS:CONFIRMED
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Yarin: Piyasa.work [2. Hafta]: Indeks Artisi ve Bing/IndexNow K
+ ontrolu
+TRIGGER:-P1D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:1 Saat Kaldi: Piyasa.work [2. Hafta]: Indeks Artisi ve Bing/Ind
+ exNow Kontrolu
+TRIGGER:-PT1H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:piyasa-hafta3-20270104@piyasa.work
+DTSTAMP:20261214T080000Z
+DTSTART:20270104T070000Z
+DTEND:20270104T074500Z
+SUMMARY:Piyasa.work [3. Hafta - AdSense Esigi]: Yeniden Inceleme Karari
+DESCRIPTION:AdSense Onay Karar Kapisi:\n1) GSC dizine eklenen sayfa sayisi 
+ 250-300+ bandina yaklastiysa, /rehber yazilari ile /hakkimizda, /veri-meto
+ dolojisi, /gizlilik-politikasi, /iletisim indekslendiyse ve eski sehir say
+ falari temizlendiyse: Google AdSense > Siteler > piyasa.work > "Inceleme I
+ ste" butonuna tikla.\n2) Eger indeks sayisi hala dusukse 1 hafta daha (11 
+ Ocak) ertele.\n3) ads.txt dosyasinin https://piyasa.work/ads.txt uzerinden
+  erisilebilir oldugunu dogrula.
+URL:https://search.google.com/search-console
+STATUS:CONFIRMED
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Yarin: Piyasa.work [3. Hafta - AdSense Esigi]: Yeniden Inceleme
+  Karari
+TRIGGER:-P1D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:1 Saat Kaldi: Piyasa.work [3. Hafta - AdSense Esigi]: Yeniden I
+ nceleme Karari
+TRIGGER:-PT1H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:piyasa-hafta4-20270111@piyasa.work
+DTSTAMP:20261214T080000Z
+DTSTART:20270111T070000Z
+DTEND:20270111T073000Z
+SUMMARY:Piyasa.work [4. Hafta]: AdSense Sonucu ve Ocak Zam Rehber Plani
+DESCRIPTION:4. Hafta Degerlendirmesi:\n1) Google AdSense inceleme yanitini 
+ kontrol et.\n2) Ocak 2027 maas zamlari ve yeni vergi dilimleri icin 1-2 gu
+ ncel editoryal rehber yayinlama planini gozden gecir.\n3) GSC kapsam hata/
+ uyari raporunu temiz tut.
+URL:https://search.google.com/search-console
+STATUS:CONFIRMED
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Yarin: Piyasa.work [4. Hafta]: AdSense Sonucu ve Ocak Zam Rehbe
+ r Plani
+TRIGGER:-P1D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:1 Saat Kaldi: Piyasa.work [4. Hafta]: AdSense Sonucu ve Ocak Za
+ m Rehber Plani
+TRIGGER:-PT1H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:piyasa-aylik-20270115@piyasa.work
+DTSTAMP:20261214T080000Z
+DTSTART:20270115T070000Z
+DTEND:20270115T074500Z
+RRULE:FREQ=MONTHLY;COUNT=6
+SUMMARY:Piyasa.work [Aylik Bakim]: D1 Maas Tazelik Guncellemesi (MCP)
+DESCRIPTION:Aylik Veri Tazelik Rutini:\n1) MCP uzerinden get_outdated_profe
+ ssions(limit=20, olderThanDays=60) aracini calistir.\n2) En eski guncellen
+ en mesleklerin maas verilerini arastirip update_profession_salary ile gunc
+ elle.\n3) Boylece JSON-LD dateModified ve llms-full.txt surekli taze kalir
+ .
+URL:https://search.google.com/search-console
+STATUS:CONFIRMED
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Yarin: Piyasa.work [Aylik Bakim]: D1 Maas Tazelik Guncellemesi 
+ (MCP)
+TRIGGER:-P1D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:1 Saat Kaldi: Piyasa.work [Aylik Bakim]: D1 Maas Tazelik Guncel
+ lemesi (MCP)
+TRIGGER:-PT1H
+END:VALARM
+END:VEVENT
+END:VCALENDAR
